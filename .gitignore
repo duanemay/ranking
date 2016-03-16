@@ -1,0 +1,10 @@
+nohup.out
+target/
+release.properties
+*.iml
+data
+.idea
+.gradle
+build/
+
+stored_google_credential.ser
