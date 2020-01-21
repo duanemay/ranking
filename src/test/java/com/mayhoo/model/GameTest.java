@@ -1,53 +1,50 @@
 package com.mayhoo.model;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertFalse;
-
-public class GameTest
-{
+public class GameTest {
     Team bears;
     Team lions;
     Team cheetahs;
     Game game;
 
-    @Before
-    public void setup() throws IOException
-    {
-        bears = new Team();
-        bears.setName("Bears");
-        lions = new Team();
-        lions.setName("Lions");
-        cheetahs = new Team();
-        cheetahs.setName("Cheetahs");
+    @BeforeEach
+    public void setup() {
+        bears = Team.builder()
+                .name("Bears")
+                .build();
+        lions = Team.builder()
+                .name("Lions")
+                .build();
+        cheetahs = Team.builder()
+                .name("Cheetahs")
+                .build();
 
-        game = new Game();
-        game.setTeam1(bears);
-        game.setTeam2(lions);
-        game.setScore1(10);
-        game.setScore2(20);
+        game = Game.builder()
+                .team1(bears)
+                .team2(lions)
+                .score1(10)
+                .score2(20)
+                .build();
     }
 
     @Test
-    public void isTeamInvolved() throws IOException
-    {
-        assertTrue(game.isTeamInvolved(lions));
-        assertTrue(game.isTeamInvolved(bears));
-        assertFalse(game.isTeamInvolved(cheetahs));
+    public void isTeamInvolved() {
+        assertThat(game.isTeamInvolved(lions)).isTrue();
+        assertThat(game.isTeamInvolved(bears)).isTrue();
+        assertThat(game.isTeamInvolved(cheetahs)).isFalse();
     }
 
     @Test
-    public void isBetweenTeams() throws IOException
-    {
-        assertTrue(game.isBetweenTeams(bears, lions));
-        assertTrue(game.isBetweenTeams(lions, bears));
+    public void isBetweenTeams() {
+        assertThat(game.isBetweenTeams(bears, lions)).isTrue();
+        assertThat(game.isBetweenTeams(lions, bears)).isTrue();
 
-        assertFalse(game.isBetweenTeams(cheetahs, lions));
-        assertFalse(game.isBetweenTeams(lions, lions));
-        assertFalse(game.isBetweenTeams(cheetahs, cheetahs));
+        assertThat(game.isBetweenTeams(cheetahs, lions)).isFalse();
+        assertThat(game.isBetweenTeams(lions, lions)).isFalse();
+        assertThat(game.isBetweenTeams(cheetahs, cheetahs)).isFalse();
     }
 }

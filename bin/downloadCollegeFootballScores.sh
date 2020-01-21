@@ -1,7 +1,7 @@
 #!/bin/bash
 basedir="$(dirname "$0")"
 
-JAR_FILE=build/libs/ranking-all-1.0-SNAPSHOT.jar
+JAR_FILE=target/ranking-all-1.0-SNAPSHOT.jar
 
 if [ ! -f $JAR_FILE ];
 then

@@ -1,33 +1,30 @@
 package com.mayhoo.ranking;
 
-import com.mayhoo.data.DbDataLoader;
+import com.mayhoo.data.NflDataLoader;
 import com.mayhoo.model.League;
 import com.mayhoo.model.Team;
 import com.mayhoo.report.ReportFormatter;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class FactRankTest
-{
-    private static League league;
+public class FactRankTest {
+    private League league;
 
-    @BeforeClass
-    public static void setup() throws IOException
-    {
-        DbDataLoader dataLoader = new DbDataLoader();
+    @BeforeEach
+    public void setup() throws IOException {
+        NflDataLoader dataLoader = new NflDataLoader();
         league = dataLoader.loadLeague();
     }
 
     @Test
-    public void shouldCalculateTopFive() throws IOException
-    {
+    public void shouldCalculateTopFive() throws IOException {
         List<Team> teams = league.getTeams();
-        for( Team team : teams ) {
+        for (Team team : teams) {
             team.setLogit(0);
         }
 
@@ -41,10 +38,10 @@ public class FactRankTest
         System.out.println(report);
 
         teams.sort(Team.byLogit);
-        assertEquals("Denver", teams.get(0).getName());
-        assertEquals("Minnesota", teams.get(1).getName());
-        assertEquals("Atlanta", teams.get(2).getName());
-        assertEquals("New York Jets", teams.get(3).getName());
-        assertEquals("San Francisco", teams.get(4).getName());
+        assertThat(teams.get(0).getName()).isEqualTo("Denver");
+        assertThat(teams.get(1).getName()).isEqualTo("Minnesota");
+        assertThat(teams.get(2).getName()).isEqualTo("Atlanta");
+        assertThat(teams.get(3).getName()).isEqualTo("New York Jets");
+        assertThat(teams.get(4).getName()).isEqualTo("San Francisco");
     }
 }

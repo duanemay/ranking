@@ -1,92 +1,87 @@
 package com.mayhoo.model;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-
-public class LeagueTest
-{
+public class LeagueTest {
     Team bears;
     Team lions;
     Team cheetahs;
     Game game;
     League league;
 
-    @Before
-    public void setupTeams() throws IOException
-    {
+    @BeforeEach
+    public void setupTeams() {
         league = new League();
 
-        bears = new Team();
-        bears.setName("Bears");
-        lions = new Team();
-        lions.setName("Lions");
-        cheetahs = new Team();
-        cheetahs.setName("Cheetahs");
+        bears = Team.builder()
+                .name("Bears")
+                .build();
+        lions = Team.builder()
+                .name("Lions")
+                .build();
+        cheetahs = Team.builder()
+                .name("Cheetahs")
+                .build();
 
-        game = new Game();
-        game.setTeam1(bears);
-        game.setTeam2(lions);
-        game.setScore1(10);
-        game.setScore2(20);
+        game = Game.builder()
+                .team1(bears)
+                .team2(lions)
+                .score1(10)
+                .score2(20)
+                .build();
     }
 
     @Test
-    public void getTeams() throws IOException
-    {
-        assertEquals(0, league.getTeams().size());
+    public void getTeams() {
+        assertThat(league.getTeams()).isEmpty();
 
         league.addTeam(lions);
-        assertEquals(1, league.getTeams().size());
+        assertThat(league.getTeams()).hasSize(1);
 
         league.addTeam(bears);
-        assertEquals(2, league.getTeams().size());
+        assertThat(league.getTeams()).hasSize(2);
 
         league.addTeam(lions);
-        assertEquals(2, league.getTeams().size());
+        assertThat(league.getTeams()).hasSize(2);
 
-        assertEquals(lions, league.getTeams().get(0));
-        assertEquals(bears, league.getTeams().get(1));
+        assertThat(league.getTeams().get(0)).isEqualTo(lions);
+        assertThat(league.getTeams().get(1)).isEqualTo(bears);
     }
 
     @Test
-    public void addGame() throws IOException
-    {
+    public void addGame() {
         league.addGame(game);
-        assertEquals(1, league.getGames().size());
-        assertEquals(10, bears.getPointsFor());
-        assertEquals(20, bears.getPointsAgainst());
-        assertEquals(20, lions.getPointsFor());
-        assertEquals(10, lions.getPointsAgainst());
+        assertThat(league.getGames()).hasSize(1);
+        assertThat(bears.getPointsFor()).isEqualTo(10);
+        assertThat(bears.getPointsAgainst()).isEqualTo(20);
+        assertThat(lions.getPointsFor()).isEqualTo(20);
+        assertThat(lions.getPointsAgainst()).isEqualTo(10);
 
         league.addGame(game);
-        assertEquals(2, league.getGames().size());
-        assertEquals(20, bears.getPointsFor());
-        assertEquals(40, bears.getPointsAgainst());
-        assertEquals(40, lions.getPointsFor());
-        assertEquals(20, lions.getPointsAgainst());
+        assertThat(league.getGames()).hasSize(2);
+        assertThat(bears.getPointsFor()).isEqualTo(20);
+        assertThat(bears.getPointsAgainst()).isEqualTo(40);
+        assertThat(lions.getPointsFor()).isEqualTo(40);
+        assertThat(lions.getPointsAgainst()).isEqualTo(20);
 
-        assertEquals(0, bears.getWins());
-        assertEquals(2, bears.getLoses());
-        assertEquals(2, lions.getWins());
-        assertEquals(0, lions.getLoses());
+        assertThat(bears.getWins()).isEqualTo(0);
+        assertThat(bears.getLoses()).isEqualTo(2);
+        assertThat(lions.getWins()).isEqualTo(2);
+        assertThat(lions.getLoses()).isEqualTo(0);
     }
 
     @Test
-    public void getGames() throws IOException
-    {
+    public void getGames() {
         league.addGame(game);
-        assertEquals(1, league.getGames(lions).size());
+        assertThat(league.getGames(lions)).hasSize(1);
 
         league.addGame(game);
-        assertEquals(2, league.getGames(bears).size());
+        assertThat(league.getGames(bears)).hasSize(2);
 
         league.addGame(game);
-        assertEquals(0, league.getGames(cheetahs).size());
+        assertThat(league.getGames(cheetahs)).isEmpty();
     }
 }

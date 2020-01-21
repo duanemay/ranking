@@ -3,93 +3,89 @@ package com.mayhoo.ranking;
 import com.mayhoo.model.Game;
 import com.mayhoo.model.League;
 import com.mayhoo.model.Team;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
-import static org.junit.Assert.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.data.Offset.offset;
 
-public class SimpleRankTest
-{
+public class SimpleRankTest {
     public static final double ERROR = 0.001;
-    private static League league;
+    private League league;
     Team winners;
     Team losers;
     Team tied;
 
-    @Before
-    public void setup() throws IOException
-    {
+    @BeforeEach
+    public void setup() {
         league = new League();
     }
 
     @Test
-    public void twoTeamsNoGames() throws IOException
-    {
+    public void twoTeamsNoGames() throws IOException {
         setup2Teams();
 
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.calc();
-        assertEquals(.5, winners.getLogit(), ERROR);
-        assertEquals(.5, losers.getLogit(), ERROR);
+        assertThat(winners.getLogit()).isCloseTo(.5, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(.5, offset(ERROR));
     }
 
-    private void setup2Teams()
-    {
-        winners = new Team();
-        winners.setName("Winners");
+    private void setup2Teams() {
+        winners = Team.builder()
+                .name("Winners")
+                .build();
         league.addTeam(winners);
 
-        losers = new Team();
-        losers.setName("Losers");
+        losers = Team.builder()
+                .name("Losers")
+                .build();
         league.addTeam(losers);
     }
 
     @Test
-    public void testInitialRankings() throws IOException
-    {
+    public void testInitialRankings() throws IOException {
         setup2Teams();
         setupGame1();
 
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.setNumberIterations(0);
         ranker.calc();
-        assertEquals(.666, winners.getLogit(), ERROR);
-        assertEquals(.333, losers.getLogit(), ERROR);
+        assertThat(winners.getLogit()).isCloseTo(.666, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(.333, offset(ERROR));
 
         ranker.setNumberIterations(1);
         ranker.calc();
-        assertEquals(.5983, winners.getLogit(), ERROR);
-        assertEquals(.1922, losers.getLogit(), ERROR);
+        assertThat(winners.getLogit()).isCloseTo(.5983, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(.1922, offset(ERROR));
     }
 
-    private void setupGame1()
-    {
-        Game game = new Game();
-        game.setTeam1(winners);
-        game.setTeam2(losers);
-        game.setScore1(10);
-        game.setScore2(0);
+    private void setupGame1() {
+        Game game = Game.builder()
+                .team1(winners)
+                .team2(losers)
+                .score1(10)
+                .score2(0)
+                .build();
         league.addGame(game);
     }
 
     @Test
-    public void twoTeamsOneGame() throws IOException
-    {
+    public void twoTeamsOneGame() throws IOException {
         setup2Teams();
         setupGame1();
 
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.calc();
 
-        assertEquals(.625, winners.getLogit(), ERROR);
-        assertEquals(.375, losers.getLogit(), ERROR);
+        assertThat(winners.getLogit()).isCloseTo(.625, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(.375, offset(ERROR));
     }
 
     @Test
-    public void threeTeamsOneWinEach() throws IOException
-    {
+    public void threeTeamsOneWinEach() throws IOException {
         setup2Teams();
         setupGame1();
         setup3rdTeam();
@@ -98,32 +94,33 @@ public class SimpleRankTest
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.setNumberIterations(1);
         ranker.calc();
-        assertEquals(.625, winners.getLogit(), ERROR);
-        assertEquals(.375, losers.getLogit(), ERROR);
-        assertEquals(.375, tied.getLogit(), ERROR);
+        assertThat(winners.getLogit()).isCloseTo(.625, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(.375, offset(ERROR));
+        assertThat(tied.getLogit()).isCloseTo(.375, offset(ERROR));
     }
 
-    private void setup3rdTeam()
-    {
-        tied = new Team();
-        tied.setName("Tied com.mayhoo.model.Team");
+    private void setup3rdTeam() {
+        tied = Team.builder()
+                .name("Tied com.mayhoo.model.Team")
+                .build();
         league.addTeam(tied);
     }
 
-    private void setup2MoreGames()
-    {
-        Game game2 = new Game();
-        game2.setTeam1(losers);
-        game2.setTeam2(tied);
-        game2.setScore1(1);
-        game2.setScore2(0);
+    private void setup2MoreGames() {
+        Game game2 = Game.builder()
+                .team1(losers)
+                .team2(tied)
+                .score1(1)
+                .score2(0)
+                .build();
         league.addGame(game2);
 
-        Game game3 = new Game();
-        game3.setTeam1(tied);
-        game3.setTeam2(winners);
-        game3.setScore1(1);
-        game3.setScore2(0);
+        Game game3 = Game.builder()
+                .team1(tied)
+                .team2(winners)
+                .score1(1)
+                .score2(0)
+                .build();
         league.addGame(game3);
     }
 }
