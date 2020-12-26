@@ -6,17 +6,15 @@ import com.mayhoo.model.Team;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
-public class ColleyRankTest {
+class ColleyRankTest {
     public static final double ERROR = 0.001;
-    private League league;
     Team winners;
     Team losers;
     Team tied;
+    private League league;
 
     @BeforeEach
     public void setup() {
@@ -24,7 +22,7 @@ public class ColleyRankTest {
     }
 
     @Test
-    public void twoTeamsNoGames() throws IOException {
+    void twoTeamsNoGames() {
         setup2Teams();
 
         ColleyRank ranker = new ColleyRank(league);
@@ -46,7 +44,7 @@ public class ColleyRankTest {
     }
 
     @Test
-    public void testInitialRankings() throws IOException {
+    void testInitialRankings() {
         setup2Teams();
         setupGame1();
 
@@ -78,7 +76,7 @@ public class ColleyRankTest {
     }
 
     @Test
-    public void twoTeamsOneGame() throws IOException {
+    void twoTeamsOneGame() {
         setup2Teams();
         setupGame1();
 
@@ -89,7 +87,7 @@ public class ColleyRankTest {
     }
 
     @Test
-    public void threeTeamsOneWinEach() throws IOException {
+    void threeTeamsOneWinEach() {
         setup2Teams();
         setupGame1();
         setup3rdTeam();

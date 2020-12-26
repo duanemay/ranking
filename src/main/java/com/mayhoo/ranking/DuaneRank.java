@@ -3,49 +3,43 @@ package com.mayhoo.ranking;
 import com.mayhoo.model.Game;
 import com.mayhoo.model.League;
 import com.mayhoo.model.Team;
+import lombok.extern.slf4j.Slf4j;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class DuaneRank implements RankingAlgorithm
-{
-    private static double FAC = 1.813799364234218d / 15d;
+@Slf4j
+public class DuaneRank implements RankingAlgorithm {
+    private static final double FAC = 1.813799364234218d / 15d;
     private int numberIterations = 99;
-    private League league;
+    private final League league;
 
     @Override
-    public String getName()
-    {
+    public String getName() {
         return "              DUANE'S NEW RANKING ALGORITHM";
     }
 
-    public DuaneRank(League league)
-    {
+    public DuaneRank(League league) {
         this.league = league;
     }
 
     @Override
-    public void setNumberIterations(int numberIterations)
-    {
+    public void setNumberIterations(int numberIterations) {
         this.numberIterations = numberIterations;
     }
 
     @Override
-    public void calc() throws IOException
-    {
+    public void calc() {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();
 
-        int numGames = games.size();
         int numTeams = teams.size();
 
         // fill games By team
         Map<Team, List<Game>> gamesByTeam = new HashMap<>();
-        for (Game game : games)
-        {
+        for (Game game : games) {
             Team team1 = game.getTeam1();
             List<Game> gameList = getGameList(gamesByTeam, team1);
             gameList.add(game);
@@ -57,8 +51,7 @@ public class DuaneRank implements RankingAlgorithm
 
         // Set Initial ratings values
         Map<Team, Double> ratings = new HashMap<>();
-        for (Team team : teams)
-        {
+        for (Team team : teams) {
             double wins = team.getWins();
             double teamNumberGames = team.getWins() + team.getLoses();
 
@@ -67,15 +60,13 @@ public class DuaneRank implements RankingAlgorithm
         }
 
         // iterate on corrections
-        for (int iteration = 0; iteration < numberIterations; iteration++)
-        {
+        for (int iteration = 0; iteration < numberIterations; iteration++) {
 
             Map<Team, Double> newRatings = new HashMap<>();
 
             double sumOfNewRatings = 0;
             double minNewRating = Double.MAX_VALUE;
-            for (Team team : teams)
-            {
+            for (Team team : teams) {
                 double wins = team.getWins();
                 double loses = team.getLoses();
                 double teamWinsMinusLoses = wins - loses;
@@ -83,33 +74,28 @@ public class DuaneRank implements RankingAlgorithm
 
                 double correction = teamWinsMinusLoses / 2;
                 List<Game> gameList = getGameList(gamesByTeam, team);
-                for (Game game : gameList)
-                {
+                for (Game game : gameList) {
                     double r = .5d;
                     boolean won = true;
                     Team opponent = game.getTeam2();
                     int delta = game.getScore1() - game.getScore2();
-                    if ( delta < 0 ) {
+                    if (delta < 0) {
                         won = false;
-                    } else  if (delta == 0)
-                    {
+                    } else if (delta == 0) {
                         r = .25d;
                     }
 
-                    if (team == opponent)
-                    {
+                    if (team == opponent) {
                         opponent = game.getTeam1();
                         won = !won;
                         delta = -delta;
                     }
 
                     double grade = r + 0.5d / (1d + Math.exp(FAC * delta));
-                    if (!won)
-                    {
+                    if (!won) {
                         grade = 1 - grade;
                     }
 
-                    grade = 1;
                     double opponentRating = ratings.get(opponent);
                     correction += (grade * opponentRating);
                 }
@@ -121,15 +107,12 @@ public class DuaneRank implements RankingAlgorithm
             }
 
             // normalize
-            if (minNewRating < 0)
-            {
+            if (minNewRating < 0) {
                 sumOfNewRatings += Math.abs(minNewRating) * numTeams;
             }
-            for (Team team : teams)
-            {
+            for (Team team : teams) {
                 double newRating = newRatings.get(team);
-                if (minNewRating < 0)
-                {
+                if (minNewRating < 0) {
                     newRating += Math.abs(minNewRating);
                 }
                 double scaledRating = (newRating / sumOfNewRatings) * 10000;
@@ -140,22 +123,14 @@ public class DuaneRank implements RankingAlgorithm
         }
 
         // set final values into team object
-        for (Team team : teams)
-        {
+        for (Team team : teams) {
             double logit = ratings.get(team);
-            //System.out.println(team.getName() + " - " + logit);
+            log.trace(team.getName() + " - " + logit);
             team.setLogit(logit);
         }
     }
 
-    private List<Game> getGameList(Map<Team, List<Game>> gamesByTeam, Team team)
-    {
-        List<Game> gameList = gamesByTeam.get(team);
-        if (gameList == null)
-        {
-            gameList = new ArrayList<>();
-            gamesByTeam.put(team, gameList);
-        }
-        return gameList;
+    private List<Game> getGameList(Map<Team, List<Game>> gamesByTeam, Team team) {
+        return gamesByTeam.computeIfAbsent(team, k -> new ArrayList<>());
     }
 }

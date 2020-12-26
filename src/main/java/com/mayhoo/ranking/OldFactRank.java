@@ -1,24 +1,26 @@
-package com.mayhoo.ranking; /**
+package com.mayhoo.ranking;
+
+import com.mayhoo.model.Game;
+import com.mayhoo.model.League;
+import com.mayhoo.model.Team;
+import lombok.extern.slf4j.Slf4j;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
  * Translated by Duane May from code by DAVID ROTHMAN, 11/9/90
  * MAXIMUM LIKELIHOOD ESTIMATES OF LOGITS
  *
  * @link http://homepages.cae.wisc.edu/~dwilson/rsfc/rate/rothman.html
  */
 
-import com.mayhoo.model.Game;
-import com.mayhoo.model.League;
-import com.mayhoo.model.Team;
-
-import java.io.IOException;
-import java.util.List;
-
-public class OldFactRank implements RankingAlgorithm
-{
+@Slf4j
+public class OldFactRank implements RankingAlgorithm {
     private int numberIterations = 99;
-    private League league;
+    private final League league;
 
-    public OldFactRank(League league)
-    {
+    public OldFactRank(League league) {
         this.league = league;
     }
 
@@ -39,34 +41,30 @@ public class OldFactRank implements RankingAlgorithm
     //    0170 DLIM = DLIM*8D0
 
     @Override
-    public String getName()
-    {
+    public String getName() {
         return "FOUNDATION FOR THE ANALYSIS OF COMPETITIONS AND TOURNAMENTS";
     }
 
     @Override
-    public void setNumberIterations(int numberIterations)
-    {
+    public void setNumberIterations(int numberIterations) {
         this.numberIterations = numberIterations;
     }
 
     @Override
-    public void calc() throws IOException
-    {
+    public void calc() throws IOException {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();
         teams.sort(Team.byId);
 
-        int numGames = games.size();
         int numTeams = teams.size();
 
         int maxGamesAllowed = 20;
-        double FAC = 1.813799364234218d / 15d;
+        final double FAC = 1.813799364234218d / 15d;
 
         int mark = 0;
-        double q = 0;
-        double q1 = 0;
-        double q2 = 0;
+        double q;
+        double q1;
+        double q2;
         double q3;
         double q4;
         boolean isa;
@@ -74,32 +72,28 @@ public class OldFactRank implements RankingAlgorithm
         double r;
         double ra;
         double ral;
-        String name;
         int mm;
 
         double xzm = 0d;
         double xx;
         double xu;
-        double xz[][] = new double[numTeams][4];
+        double[][] xz = new double[numTeams][4];
 
-        double ave[] = new double[numTeams];
-        Integer opponentIndices[][] = new Integer[numTeams][maxGamesAllowed];
+        double[] ave = new double[numTeams];
+        Integer[][] opponentIndices = new Integer[numTeams][maxGamesAllowed];
         int nn;
         int nn1 = 0;
 
         double limitOfDoubles = .5;
-        for (int i = 0; i < 64; i++)
-        {
-            if (limitOfDoubles + 1d == 1d)
-            {
+        for (int i = 0; i < 64; i++) {
+            if (limitOfDoubles + 1d == 1d) {
                 break;
             }
             limitOfDoubles = limitOfDoubles / 2d;
         }
         limitOfDoubles *= 8d;
 
-        for (int i = 0; i < numTeams; i++)
-        {
+        for (int i = 0; i < numTeams; i++) {
             Team team = teams.get(i);
             double guess = team.getLogit();
             xz[i][0] = guess;
@@ -116,8 +110,7 @@ public class OldFactRank implements RankingAlgorithm
         //        0527 NEXT J
         //    0528 NEXT I
         xzm = xzm / numTeams;
-        for (int i = 0; i < numTeams; i++)
-        {
+        for (int i = 0; i < numTeams; i++) {
             xz[i][0] = Math.exp(FAC * (xz[i][0] - xzm));
         }
 
@@ -150,19 +143,16 @@ public class OldFactRank implements RankingAlgorithm
         //    0910 NEXT I
         //    0915 CLOSE #3
 
-        for (Game game : games)
-        {
+        for (Game game : games) {
             int delta = game.getScore2() - game.getScore1();
 
             r = .25d;
-            if (delta < 0)
-            {
+            if (delta < 0) {
                 r = .5d;
-            } else if (delta > 0)
-            {
+            } else if (delta > 0) {
                 r = 0d;
             }
-            double grade[] = new double[2];
+            double[] grade = new double[2];
             grade[0] = r + 0.5d / (1d + Math.exp(FAC * delta));
             grade[1] = 1 - grade[0];
 
@@ -170,20 +160,16 @@ public class OldFactRank implements RankingAlgorithm
             ij[0] = teams.indexOf(game.getTeam1());
             ij[1] = teams.indexOf(game.getTeam2());
 
-            for (int k = 0; k < 2; k++)
-            {
+            for (int k = 0; k < 2; k++) {
                 int indexOfThisTeam = ij[k];
                 ave[indexOfThisTeam] += grade[k];
 
                 int j = 0;
-                for (; j < maxGamesAllowed; j++)
-                {
-                    if (opponentIndices[indexOfThisTeam][j] == null)
-                    {
+                for (; j < maxGamesAllowed; j++) {
+                    if (opponentIndices[indexOfThisTeam][j] == null) {
                         break; // out of j loop
                     }
 
-                    name = teams.get(indexOfThisTeam).getName();
                     // GOSUB 2050  ???
                     //    2045 REM FIND IJK-TH TEAM NAME
                     //    2050 OPEN "I",#2, "TEAM.DB"
@@ -193,8 +179,7 @@ public class OldFactRank implements RankingAlgorithm
                     //    2090 CLOSE #2
                     //        2100 RETURN
                 }
-                if (j > maxGamesAllowed)
-                {
+                if (j > maxGamesAllowed) {
                     throw new RuntimeException("Too Many Games");
                 }
                 opponentIndices[indexOfThisTeam][j] = ij[1 - k];
@@ -213,24 +198,16 @@ public class OldFactRank implements RankingAlgorithm
         //    0940 MARK = 0
         boolean setNn1ToZero = true;
         iiLoop:
-        for (int ii = 0; ii < numberIterations; ii++)
-        {
-            isa = true;
-            if ((ii / 9) * 9 == ii)
-            {
-                isa = false;
-            }
+        for (int ii = 0; ii < numberIterations; ii++) {
+            isa = (ii / 9) * 9 != ii;
 
-            for (int nnn = -3; nnn < 2; nnn++)
-            {
+            for (int nnn = -3; nnn < 2; nnn++) {
                 nn = nnn;
-                if (nn < 0)
-                {
+                if (nn < 0) {
                     nn = 0;
                 }
                 nn1 = nn + 1;
-                if (nnn < 0)
-                {
+                if (nnn < 0) {
                     nn1 = 0;
                 }
                 mark = 0;
@@ -253,28 +230,22 @@ public class OldFactRank implements RankingAlgorithm
                 //        1050 IF ABS(XU) > DLIM*XX THEN MARK = MARK+1
                 //        1060 XZ(I,NN1) = XX
                 //    1070 NEXT I
-                for (int i = 0; i < numTeams; i++)
-                {
+                for (int i = 0; i < numTeams; i++) {
                     xz[i][nn1] = xz[i][nn];
-                    if (opponentIndices[i][0] == null)
-                    {
+                    if (opponentIndices[i][0] == null) {
                         continue; // next i
                     }
                     mm = nn;
-                    if (opponentIndices[i][0] < i)
-                    {
+                    if (opponentIndices[i][0] < i) {
                         mm = nn1;
                     }
                     f = 1d / (xz[i][nn] + xz[opponentIndices[i][0]][mm]);
-                    for (int j = 1; j < maxGamesAllowed; j++)
-                    {
-                        if (opponentIndices[i][j] == null)
-                        {
+                    for (int j = 1; j < maxGamesAllowed; j++) {
+                        if (opponentIndices[i][j] == null) {
                             break; // exit j loop
                         }
                         mm = nn;
-                        if (opponentIndices[i][j] < i)
-                        {
+                        if (opponentIndices[i][j] < i) {
                             mm = nn1;
                         }
                         f += 1d / (xz[i][nn] + xz[opponentIndices[i][j]][mm]);
@@ -282,10 +253,8 @@ public class OldFactRank implements RankingAlgorithm
                     xx = ave[i] / f;
                     xu = xx - xz[i][nn];
 
-                    if (xu != 0)
-                    {
-                        if (Math.abs(xu) > limitOfDoubles * xx)
-                        {
+                    if (xu != 0) {
+                        if (Math.abs(xu) > limitOfDoubles * xx) {
                             mark++;
                         }
                         xz[i][nn1] = xx;
@@ -294,8 +263,7 @@ public class OldFactRank implements RankingAlgorithm
 
                 //    1074 IF MARK = 0 THEN GOTO 1110
                 //        1076 NEXT NNN
-                if (mark == 0)
-                {
+                if (mark == 0) {
                     setNn1ToZero = false;
                     break iiLoop;
                 }
@@ -313,8 +281,7 @@ public class OldFactRank implements RankingAlgorithm
             q1 = 0;
             q2 = 0;
 
-            for (int i = 0; i < numTeams; i++)
-            {
+            for (int i = 0; i < numTeams; i++) {
                 xz[i][0] = Math.log(xz[i][2] / xz[i][1]);
                 xz[i][1] = Math.log(xz[i][3] / xz[i][2]);
                 q1 += xz[i][0] * xz[i][1];
@@ -329,12 +296,11 @@ public class OldFactRank implements RankingAlgorithm
             ra = q1 / q2;
             ral = 1d - (.1d / mark);
 
-            if (ra > ral)
-            {
+            if (ra > ral) {
                 ra = ral;
             }
             q = 1d / (1d - ra);
-            System.out.println(ra);
+            log.debug("ra={}", ra);
 
             //    1080 IF ISA = 0 THEN OPEN "O",#9, "NEWGUESS.DB"
             //    FOR I=1 TO NTEAM
@@ -349,26 +315,21 @@ public class OldFactRank implements RankingAlgorithm
             //    IF ISA = 0 THEN PRINT#9,R/FAC+XZM
             //XZ(I,0) = EXP(R)
             //    NEXT I
-            for (int i = 0; i < numTeams; i++)
-            {
+            for (int i = 0; i < numTeams; i++) {
                 q3 = q;
-                if (Math.abs(xz[i][0]) > Math.abs(xz[i][1]))
-                {
+                if (Math.abs(xz[i][0]) > Math.abs(xz[i][1])) {
                     q4 = xz[i][0] / (xz[i][0] - xz[i][1]);
-                    if (q4 <= q3)
-                    {
-                        if (q4 < 1d)
-                        {
+                    if (q4 <= q3) {
+                        if (q4 < 1d) {
                             q4 = 1d;
                         }
                         q3 = q4;
                     }
                 }
                 r = Math.log(xz[i][2]) + xz[i][1] * q3;
-                if (!isa)
-                {
+                if (!isa) {
                     double out = r / FAC + xzm;
-                    System.out.println("ISA: " + out);
+                    log.debug("ISA={} out={}", isa, out);
                 }
                 xz[i][0] = Math.exp(r);
             } // for: i
@@ -379,18 +340,17 @@ public class OldFactRank implements RankingAlgorithm
             //        1099 NEXT II
         } // for: ii
 
-        if (setNn1ToZero)
-        {
+        if (setNn1ToZero) {
             nn1 = 0;
         }
 
         //        1100 II = NIT
-        //    1110 PRINT#8,USING " ####";II;
-        //    1111 PRINT#8, " ITERATIONS.  CRITERION UNMET FOR";
-        //    1112 PRINT#8,USING " ###";MARK;
+        //    1110 PRINT#8,USING " ####";II
+        //    1111 PRINT#8, " ITERATIONS.  CRITERION UNMET FOR"
+        //    1112 PRINT#8,USING " ###";MARK
         //    1113 PRINT#8, " TEAMS."
         //        1115 CLOSE #8
-        System.out.println(numberIterations + " ITERATIONS.  CRITERION UNMET FOR " + mark + " TEAMS.");
+        log.trace(numberIterations + " ITERATIONS.  CRITERION UNMET FOR " + mark + " TEAMS.");
 
         //        1210 REM GET LOGIT
         //    OPEN "O",#9, "NEWGUESS.DB"
@@ -400,8 +360,7 @@ public class OldFactRank implements RankingAlgorithm
         //    1340 CLOSE #9
         //        2040 END
 
-        for (int i = 0; i < numTeams; i++)
-        {
+        for (int i = 0; i < numTeams; i++) {
             Team team = teams.get(i);
             double logit = Math.log(xz[i][nn1]) / FAC + xzm;
             team.setLogit(logit);

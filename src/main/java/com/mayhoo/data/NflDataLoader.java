@@ -49,7 +49,7 @@ public class NflDataLoader {
              BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
 
             return reader.lines()
-                    .map(l -> l.split("   +"))
+                    .map(l -> l.split(" {3,}"))
                     .map(f -> Team.builder()
                             .id(Integer.parseInt(f[1]))
                             .name(f[0])

@@ -11,7 +11,7 @@ import java.io.IOException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
-public class SimpleRankTest {
+class SimpleRankTest {
     public static final double ERROR = 0.001;
     private League league;
     Team winners;
@@ -24,13 +24,13 @@ public class SimpleRankTest {
     }
 
     @Test
-    public void twoTeamsNoGames() throws IOException {
+    void twoTeamsNoGames() throws IOException {
         setup2Teams();
 
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.calc();
-        assertThat(winners.getLogit()).isCloseTo(.5, offset(ERROR));
-        assertThat(losers.getLogit()).isCloseTo(.5, offset(ERROR));
+        assertThat(winners.getLogit()).isCloseTo(5000, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(5000, offset(ERROR));
     }
 
     private void setup2Teams() {
@@ -46,7 +46,7 @@ public class SimpleRankTest {
     }
 
     @Test
-    public void testInitialRankings() throws IOException {
+    void testInitialRankings() throws IOException {
         setup2Teams();
         setupGame1();
 
@@ -58,8 +58,8 @@ public class SimpleRankTest {
 
         ranker.setNumberIterations(1);
         ranker.calc();
-        assertThat(winners.getLogit()).isCloseTo(.5983, offset(ERROR));
-        assertThat(losers.getLogit()).isCloseTo(.1922, offset(ERROR));
+        assertThat(winners.getLogit()).isCloseTo(7472.750, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(2527.249, offset(ERROR));
     }
 
     private void setupGame1() {
@@ -73,19 +73,19 @@ public class SimpleRankTest {
     }
 
     @Test
-    public void twoTeamsOneGame() throws IOException {
+    void twoTeamsOneGame() throws IOException {
         setup2Teams();
         setupGame1();
 
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.calc();
 
-        assertThat(winners.getLogit()).isCloseTo(.625, offset(ERROR));
-        assertThat(losers.getLogit()).isCloseTo(.375, offset(ERROR));
+        assertThat(winners.getLogit()).isCloseTo(7439.376, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(2560.623, offset(ERROR));
     }
 
     @Test
-    public void threeTeamsOneWinEach() throws IOException {
+    void threeTeamsOneWinEach() throws IOException {
         setup2Teams();
         setupGame1();
         setup3rdTeam();
@@ -94,9 +94,9 @@ public class SimpleRankTest {
         RankingAlgorithm ranker = new DuaneRank(league);
         ranker.setNumberIterations(1);
         ranker.calc();
-        assertThat(winners.getLogit()).isCloseTo(.625, offset(ERROR));
-        assertThat(losers.getLogit()).isCloseTo(.375, offset(ERROR));
-        assertThat(tied.getLogit()).isCloseTo(.375, offset(ERROR));
+        assertThat(winners.getLogit()).isCloseTo(3287.201, offset(ERROR));
+        assertThat(losers.getLogit()).isCloseTo(3287.201, offset(ERROR));
+        assertThat(tied.getLogit()).isCloseTo(3425.597, offset(ERROR));
     }
 
     private void setup3rdTeam() {

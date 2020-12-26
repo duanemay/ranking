@@ -8,14 +8,12 @@ import java.util.Comparator;
 
 @Data
 @Builder
-@ToString(of = {"id", "name", "division"})
+@ToString(of = {"id", "name"})
 public class Team {
-    public static Comparator<? super Team> byLogit = (t1, t2) -> (t1.getLogit() > t2.getLogit()) ? -1 :
-            ((t1.getLogit() < t2.getLogit()) ? 1 : 0);
-    public static Comparator<? super Team> byId = (t1, t2) -> t1.getId() - t2.getId();
+    public static final Comparator<? super Team> byLogit = Comparator.comparingDouble(Team::getLogit).reversed();
+    public static final Comparator<? super Team> byId = Comparator.comparingInt(Team::getId);
     private int id;
     private String name = "";
-    private String division = "";
     private double logit;
     private double averageMarginPercent;
     private double roundRobinEquivalent;
