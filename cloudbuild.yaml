@@ -20,7 +20,6 @@ steps:
     args:
       - clean
       - install
-      - -DskipTests
 
   # Preserve the Maven dependencies into the bucket
   - name: gcr.io/cloud-builders/gsutil
