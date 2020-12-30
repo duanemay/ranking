@@ -31,5 +31,6 @@ steps:
       - rsync
       - -d
       - -r
+      - -u
       - /root/.m2
       - gs://mayhoo-mavenrepo/.m2
