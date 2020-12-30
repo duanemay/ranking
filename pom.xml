@@ -9,13 +9,13 @@
     <packaging>jar</packaging>
 
     <artifactId>ranking</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1-SNAPSHOT</version>
     <name>Ranking Algorithms</name>
 
     <scm>
         <developerConnection>scm:git:ssh://git@bitbucket.org/djmay/ranking.git</developerConnection>
         <connection>scm:git:https://git@bitbucket.org/djmay/ranking.git</connection>
         <url>https://bitbucket.org/djmay/ranking</url>
-        <tag>ranking-1.0.0</tag>
+        <tag>HEAD</tag>
     </scm>
 </project>
