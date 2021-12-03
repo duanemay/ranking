@@ -19,7 +19,7 @@ class SimpleRankTest {
     Team tied;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         league = new League();
     }
 

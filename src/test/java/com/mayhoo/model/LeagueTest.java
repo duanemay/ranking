@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class LeagueTest {
+class LeagueTest {
     Team bears;
     Team lions;
     Team cheetahs;
@@ -13,7 +13,7 @@ public class LeagueTest {
     League league;
 
     @BeforeEach
-    public void setupTeams() {
+    void setupTeams() {
         league = new League();
 
         bears = Team.builder()
@@ -35,7 +35,7 @@ public class LeagueTest {
     }
 
     @Test
-    public void getTeams() {
+    void getTeams() {
         assertThat(league.getTeams()).isEmpty();
 
         league.addTeam(lions);
@@ -52,7 +52,7 @@ public class LeagueTest {
     }
 
     @Test
-    public void addGame() {
+    void addGame() {
         league.addGame(game);
         assertThat(league.getGames()).hasSize(1);
         assertThat(bears.getPointsFor()).isEqualTo(10);
@@ -67,14 +67,14 @@ public class LeagueTest {
         assertThat(lions.getPointsFor()).isEqualTo(40);
         assertThat(lions.getPointsAgainst()).isEqualTo(20);
 
-        assertThat(bears.getWins()).isEqualTo(0);
+        assertThat(bears.getWins()).isZero();
         assertThat(bears.getLoses()).isEqualTo(2);
         assertThat(lions.getWins()).isEqualTo(2);
-        assertThat(lions.getLoses()).isEqualTo(0);
+        assertThat(lions.getLoses()).isZero();
     }
 
     @Test
-    public void getGames() {
+    void getGames() {
         league.addGame(game);
         assertThat(league.getGames(lions)).hasSize(1);
 

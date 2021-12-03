@@ -8,8 +8,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Data
 @NoArgsConstructor
@@ -40,11 +38,11 @@ public class League {
     }
 
     public List<Game> getGames(Team team) {
-        return games.stream().filter(g -> g.isTeamInvolved(team)).collect(Collectors.toList());
+        return games.stream().filter(g -> g.isTeamInvolved(team)).toList();
     }
 
     public List<Game> getGames(Team teamA, Team teamB) {
-        return games.stream().filter(g -> g.isBetweenTeams(teamA, teamB)).collect(Collectors.toList());
+        return games.stream().filter(g -> g.isBetweenTeams(teamA, teamB)).toList();
     }
 
     public void addGame(Game game) {
@@ -85,69 +83,67 @@ public class League {
         }
 
         public LeagueBuilder team(Team team) {
-            if (this.teams == null) this.teams = new ArrayList<>();
+            if (this.teams == null) {
+                this.teams = new ArrayList<>();
+            }
             this.teams.add(team);
             return this;
         }
 
         public LeagueBuilder teams(List<? extends Team> teams) {
-            if (this.teams == null) this.teams = new ArrayList<>();
+            if (this.teams == null) {
+                this.teams = new ArrayList<>();
+            }
             this.teams.addAll(teams);
             return this;
         }
 
         public LeagueBuilder clearTeams() {
-            if (this.teams != null)
+            if (this.teams != null) {
                 this.teams.clear();
+            }
             return this;
         }
 
         public LeagueBuilder game(Game game) {
-            if (this.games == null) this.games = new ArrayList<Game>();
+            if (this.games == null) {
+                this.games = new ArrayList<>();
+            }
             this.games.add(game);
             return this;
         }
 
         public LeagueBuilder games(Collection<? extends Game> games) {
-            if (this.games == null) this.games = new ArrayList<Game>();
+            if (this.games == null) {
+                this.games = new ArrayList<>();
+            }
             this.games.addAll(games);
             return this;
         }
 
         public LeagueBuilder clearGames() {
-            if (this.games != null)
+            if (this.games != null) {
                 this.games.clear();
+            }
             return this;
         }
 
         public League build() {
-            List<Team> teams;
-            switch (this.teams == null ? 0 : this.teams.size()) {
-                case 0:
-                    teams = java.util.Collections.emptyList();
-                    break;
-                case 1:
-                    teams = java.util.Collections.singletonList(this.teams.get(0));
-                    break;
-                default:
-                    teams = List.copyOf(this.teams);
-            }
-            List<Game> games;
-            switch (this.games == null ? 0 : this.games.size()) {
-                case 0:
-                    games = java.util.Collections.emptyList();
-                    break;
-                case 1:
-                    games = java.util.Collections.singletonList(this.games.get(0));
-                    break;
-                default:
-                    games = List.copyOf(this.games);
-            }
+            List<Team> teamsList = switch (this.teams == null ? 0 : this.teams.size()) {
+                case 0 -> java.util.Collections.emptyList();
+                case 1 -> java.util.Collections.singletonList(this.teams.get(0));
+                default -> List.copyOf(this.teams);
+            };
+            List<Game> gamesList = switch (this.games == null ? 0 : this.games.size()) {
+                case 0 -> java.util.Collections.emptyList();
+                case 1 -> java.util.Collections.singletonList(this.games.get(0));
+                default -> List.copyOf(this.games);
+            };
 
             League league = new League();
             league.setTitle(title);
-            Optional.ofNullable(teams).ifPresent(t -> t.forEach(league::addTeam));
-            Optional.ofNullable(games).ifPresent(g -> g.forEach(league::addGame));
+            teamsList.forEach(league::addTeam);
+            gamesList.forEach(league::addGame);
 
             return league;
         }

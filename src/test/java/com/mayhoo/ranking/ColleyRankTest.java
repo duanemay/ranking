@@ -17,7 +17,7 @@ class ColleyRankTest {
     private League league;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         league = new League();
     }
 

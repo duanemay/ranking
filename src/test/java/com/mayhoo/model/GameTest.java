@@ -5,14 +5,14 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class GameTest {
+class GameTest {
     Team bears;
     Team lions;
     Team cheetahs;
     Game game;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         bears = Team.builder()
                 .name("Bears")
                 .build();
@@ -32,14 +32,14 @@ public class GameTest {
     }
 
     @Test
-    public void isTeamInvolved() {
+    void isTeamInvolved() {
         assertThat(game.isTeamInvolved(lions)).isTrue();
         assertThat(game.isTeamInvolved(bears)).isTrue();
         assertThat(game.isTeamInvolved(cheetahs)).isFalse();
     }
 
     @Test
-    public void isBetweenTeams() {
+    void isBetweenTeams() {
         assertThat(game.isBetweenTeams(bears, lions)).isTrue();
         assertThat(game.isBetweenTeams(lions, bears)).isTrue();
 

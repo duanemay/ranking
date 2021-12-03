@@ -16,7 +16,7 @@ class DuaneFullTest {
     private League league;
 
     @BeforeEach
-    public void setup() throws IOException {
+    void setup() throws IOException {
         NflDataLoader dataLoader = new NflDataLoader();
         league = dataLoader.loadLeague();
     }

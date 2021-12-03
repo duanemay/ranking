@@ -1,7 +1,7 @@
 # Library Build
 steps:
   # Run the Maven build
-  - name: maven:3.8.2-openjdk-17-slim
+  - name: maven:3.8.4-openjdk-17-slim
     entrypoint: 'mvn'
     args:
       - clean

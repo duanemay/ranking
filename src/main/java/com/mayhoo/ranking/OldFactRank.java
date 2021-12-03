@@ -5,7 +5,6 @@ import com.mayhoo.model.League;
 import com.mayhoo.model.Team;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -51,7 +50,7 @@ public class OldFactRank implements RankingAlgorithm {
     }
 
     @Override
-    public void calc() throws IOException {
+    public void calc() {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();
         teams.sort(Team.byId);
@@ -156,7 +155,7 @@ public class OldFactRank implements RankingAlgorithm {
             grade[0] = r + 0.5d / (1d + Math.exp(FAC * delta));
             grade[1] = 1 - grade[0];
 
-            int ij[] = new int[2];  // teamIndices
+            int[] ij = new int[2];  // teamIndices
             ij[0] = teams.indexOf(game.getTeam1());
             ij[1] = teams.indexOf(game.getTeam2());
 

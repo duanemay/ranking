@@ -40,7 +40,7 @@ public class NflDataLoader {
                             .score2(f[3])
                             .build()
                     )
-                    .collect(Collectors.toList());
+                    .toList();
         }
     }
 
@@ -55,7 +55,7 @@ public class NflDataLoader {
                             .name(f[0])
                             .build()
                     )
-                    .collect(Collectors.toList());
+                    .toList();
         }
     }
 }

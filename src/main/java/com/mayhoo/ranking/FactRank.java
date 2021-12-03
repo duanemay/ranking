@@ -63,7 +63,7 @@ public class FactRank implements RankingAlgorithm {
         Map<Team, Double> ratings = new HashMap<>();
         for (Team team : teams) {
             double wins = team.getWins();
-            double teamNumberGames = team.getWins() + team.getLoses();
+            double teamNumberGames = wins + team.getLoses();
 
             double rating = (1d + wins) / (2 + teamNumberGames);
             ratings.put(team, rating);
