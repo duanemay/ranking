@@ -54,7 +54,7 @@ class UnsafeLeagueTest {
         league.addTeam(lions);
         assertThat(league.getTeamMap())
                 .hasSize(2)
-                .containsEntry(0, lions)
-                .containsEntry(1, bears);
+                .containsEntry(lions.getId(), lions)
+                .containsEntry(bears.getId(), bears);
     }
 }
