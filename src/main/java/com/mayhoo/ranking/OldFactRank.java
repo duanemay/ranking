@@ -11,7 +11,7 @@ import java.util.List;
  * Translated by Duane May from code by DAVID ROTHMAN, 11/9/90
  * MAXIMUM LIKELIHOOD ESTIMATES OF LOGITS
  *
- * @link http://homepages.cae.wisc.edu/~dwilson/rsfc/rate/rothman.html
+ * @link <a href="http://homepages.cae.wisc.edu/~dwilson/rsfc/rate/rothman.html">...</a>
  */
 
 @Slf4j
@@ -50,6 +50,9 @@ public class OldFactRank implements RankingAlgorithm {
     }
 
     @Override
+    @SuppressWarnings({"java:S3776","java:S1119", "java:S112"}) // S3776 - Known Cognitive Complexity
+    // S1119 - Use of Label
+    // S112 - RuntimeException
     public void calc() {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();

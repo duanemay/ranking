@@ -129,11 +129,13 @@ public class League {
         }
 
         public League build() {
+            @SuppressWarnings("java:S2259") // "teams" is NOT nullable in case 1.
             List<Team> teamsList = switch (this.teams == null ? 0 : this.teams.size()) {
                 case 0 -> java.util.Collections.emptyList();
                 case 1 -> java.util.Collections.singletonList(this.teams.get(0));
                 default -> List.copyOf(this.teams);
             };
+            @SuppressWarnings("java:S2259") // "games" is NOT nullable in case 1.
             List<Game> gamesList = switch (this.games == null ? 0 : this.games.size()) {
                 case 0 -> java.util.Collections.emptyList();
                 case 1 -> java.util.Collections.singletonList(this.games.get(0));

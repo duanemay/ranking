@@ -31,6 +31,7 @@ public class DuaneRank implements RankingAlgorithm {
     }
 
     @Override
+    @SuppressWarnings("java:S3776") // Known Cognitive Complexity
     public void calc() {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();
@@ -102,7 +103,7 @@ public class DuaneRank implements RankingAlgorithm {
 
                 double newRating = (1d + correction) / (2 + teamNumberGames);
                 sumOfNewRatings += newRating;
-                minNewRating = (newRating < minNewRating ? newRating : minNewRating);
+                minNewRating = Math.min(newRating, minNewRating);
                 newRatings.put(team, newRating);
             }
 
@@ -115,6 +116,7 @@ public class DuaneRank implements RankingAlgorithm {
                 if (minNewRating < 0) {
                     newRating += Math.abs(minNewRating);
                 }
+                @SuppressWarnings("java:S3518") // sumOfNewRatings shouldn't be 0
                 double scaledRating = (newRating / sumOfNewRatings) * 10000;
                 newRatings.put(team, scaledRating);
             }

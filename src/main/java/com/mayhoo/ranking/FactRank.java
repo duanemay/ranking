@@ -40,6 +40,7 @@ public class FactRank implements RankingAlgorithm {
     }
 
     @Override
+    @SuppressWarnings("java:S3776") // Known Cognitive Complexity
     public void calc() throws IOException
     {
         List<Game> games = league.getGames();
@@ -125,6 +126,7 @@ public class FactRank implements RankingAlgorithm {
                 if (minNewRating < 0) {
                     newRating += Math.abs(minNewRating);
                 }
+                @SuppressWarnings("java:S3518") // sumOfNewRatings shouldn't be 0
                 double scaledRating = (newRating / sumOfNewRatings) * 10000;
                 newRatings.put(team, scaledRating);
             }
