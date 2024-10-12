@@ -13,6 +13,7 @@ public class Team {
     public static final Comparator<? super Team> byLogit = Comparator.comparingDouble(Team::getLogit).reversed();
     public static final Comparator<? super Team> byId = Comparator.comparingInt(Team::getId);
     private int id;
+    @Builder.Default
     private String name = "";
     private double logit;
     private double averageMarginPercent;

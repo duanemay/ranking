@@ -15,23 +15,22 @@ import java.util.Map;
  * Translated by Duane May from code by DAVID ROTHMAN, 11/9/90
  * MAXIMUM LIKELIHOOD ESTIMATES OF LOGITS
  *
- * @link http://homepages.cae.wisc.edu/~dwilson/rsfc/rate/rothman.html
+ * @link <a href="http://homepages.cae.wisc.edu/~dwilson/rsfc/rate/rothman.html">rothman</a>
  */
 
 @Slf4j
 public class FactRank implements RankingAlgorithm {
     private static final double FAC = 1.813799364234218d / 15d;
-
-    private int numberIterations = 99;
     private final League league;
+    private int numberIterations = 99;
+
+    public FactRank(League league) {
+        this.league = league;
+    }
 
     @Override
     public String getName() {
         return "REWRITE OF FOUNDATION FOR THE ANALYSIS OF COMPETITIONS AND TOURNAMENTS";
-    }
-
-    public FactRank(League league) {
-        this.league = league;
     }
 
     @Override
@@ -41,8 +40,7 @@ public class FactRank implements RankingAlgorithm {
 
     @Override
     @SuppressWarnings("java:S3776") // Known Cognitive Complexity
-    public void calc() throws IOException
-    {
+    public void calc() throws IOException {
         List<Game> games = league.getGames();
         List<Team> teams = league.getTeams();
 

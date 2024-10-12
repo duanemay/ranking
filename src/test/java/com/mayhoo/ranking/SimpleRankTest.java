@@ -13,10 +13,10 @@ import static org.assertj.core.data.Offset.offset;
 
 class SimpleRankTest {
     public static final double ERROR = 0.001;
-    private League league;
     Team winners;
     Team losers;
     Team tied;
+    private League league;
 
     @BeforeEach
     void setup() {

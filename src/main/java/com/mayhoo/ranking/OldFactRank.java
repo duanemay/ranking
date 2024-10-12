@@ -16,8 +16,8 @@ import java.util.List;
 
 @Slf4j
 public class OldFactRank implements RankingAlgorithm {
-    private int numberIterations = 99;
     private final League league;
+    private int numberIterations = 99;
 
     public OldFactRank(League league) {
         this.league = league;
@@ -50,7 +50,7 @@ public class OldFactRank implements RankingAlgorithm {
     }
 
     @Override
-    @SuppressWarnings({"java:S3776","java:S1119", "java:S112"}) // S3776 - Known Cognitive Complexity
+    @SuppressWarnings({"java:S3776", "java:S1119", "java:S112"}) // S3776 - Known Cognitive Complexity
     // S1119 - Use of Label
     // S112 - RuntimeException
     public void calc() {

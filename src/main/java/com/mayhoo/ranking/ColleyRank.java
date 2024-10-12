@@ -13,12 +13,12 @@ import java.util.Map;
  * Translated by Duane May from code by DAVID ROTHMAN, 11/9/90
  * MAXIMUM LIKELIHOOD ESTIMATES OF LOGITS
  *
- * @link http://www.colleyrankings.com/
+ * @link <a href="http://www.colleyrankings.com/">colley rankings</a>
  */
 
 public class ColleyRank implements RankingAlgorithm {
-    private int numberIterations = 99;
     private final League league;
+    private int numberIterations = 99;
 
     public ColleyRank(League league) {
         this.league = league;

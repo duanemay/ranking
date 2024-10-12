@@ -13,16 +13,16 @@ import java.util.Map;
 @Slf4j
 public class DuaneRank implements RankingAlgorithm {
     private static final double FAC = 1.813799364234218d / 15d;
-    private int numberIterations = 99;
     private final League league;
+    private int numberIterations = 99;
+
+    public DuaneRank(League league) {
+        this.league = league;
+    }
 
     @Override
     public String getName() {
         return "              DUANE'S NEW RANKING ALGORITHM";
-    }
-
-    public DuaneRank(League league) {
-        this.league = league;
     }
 
     @Override
