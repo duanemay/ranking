@@ -1,8 +1,23 @@
 # Library Build
+options:
+  automapSubstitutions: true
+
 steps:
+  # Generate the credentials for the private repository
+  - name: gcr.io/cloud-builders/gcloud
+    script: |
+      #!/usr/bin/env bash
+      mkdir -p /workspace/.m2
+      printf "<settings><servers><server><id>ossrh</id><username>%s</username><password>%s</password></server></servers></settings>" \
+          "${_OSSRH_REPO_USERNAME}" "${_OSSRH_REPO_PASSWORD}" > /workspace/.m2/settings2.xml
+    id: 'generate-credentials'
+
   # Run the Maven build
   - name: maven:3.9.9-amazoncorretto-21
+    id: 'build-image'
     entrypoint: 'mvn'
     args:
+      - --settings
+      - /workspace/.m2/settings2.xml
       - clean
       - deploy
