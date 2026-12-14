@@ -4,8 +4,8 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.4</version>
-        <relativePath /> <!-- lookup parent from repository -->
+        <version>4.2.0</version>
+        <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <packaging>jar</packaging>
 
@@ -16,7 +16,7 @@
 
     <properties>
         <java.version>21</java.version>
-        <mayhoo-autoconfig.version>3.3.4</mayhoo-autoconfig.version>
+        <maven.compiler.proc>full</maven.compiler.proc>
         <project.resources.sourceEncoding>UTF-8</project.resources.sourceEncoding>
 
         <!-- Maven Enforcer Settings: https://maven.apache.org/enforcer/maven-enforcer-plugin -->
@@ -26,11 +26,18 @@
         <enforcer.failBuild>true</enforcer.failBuild>
 
         <!-- GPG Signing https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-gpg-plugin -->
-        <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
         <gpg.keyname>CFFD0FF0FC1D0C492BEF0BF8B2DE79726E6C9E3A</gpg.keyname>
+        <!-- https://mvnrepository.com/artifact/org.sonatype.central/central-publishing-maven-plugin -->
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -41,12 +48,6 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.mayhoo.parent</groupId>
-            <artifactId>mayhoo-autoconfigure</artifactId>
-            <version>${mayhoo-autoconfig.version}</version>
         </dependency>
     </dependencies>
 
@@ -134,6 +135,17 @@
                     <doclint>none</doclint>
                 </configuration>
             </plugin>
+
+            <!-- Publishes to Maven Central. The old address, s01.oss.sonatype.org, closed in June 2025. -->
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>${central-publishing-maven-plugin.version}</version>
+                <extensions>true</extensions>
+                <configuration>
+                    <publishingServerId>central</publishingServerId>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
@@ -143,30 +155,4 @@
         <url>https://bitbucket.org/djmay/ranking</url>
         <tag>HEAD</tag>
     </scm>
-
-    <repositories>
-        <repository>
-            <id>artifact-registry</id>
-            <url>artifactregistry://us-east4-maven.pkg.dev/builds-265120/mayhoo-repo</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
-    </repositories>
-
-    <distributionManagement>
-        <repository>
-            <id>ossrh</id>
-            <name>Central Repository OSSRH</name>
-            <url>https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-        </repository>
-        <snapshotRepository>
-            <id>ossrh</id>
-            <name>Central Repository OSSRH</name>
-            <url>https://s01.oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
-    </distributionManagement>
 </project>
