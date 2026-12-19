@@ -1,0 +1,51 @@
+name: Build
+
+# Every pull request and push to main builds and tests (the build fails under 80% line coverage).
+# A green push to main also publishes the library to GitHub Packages, unless that version is already there:
+# change the version in pom.xml to publish a new one.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - name: Build and test
+        run: mvn -B verify -Dgpg.skip
+
+      - name: Publish to GitHub Packages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          group=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout -N)
+          artifact=$(mvn -B -q help:evaluate -Dexpression=project.artifactId -DforceStdout -N)
+          version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
+          url="https://maven.pkg.github.com/${GITHUB_REPOSITORY}/${group//.//}/${artifact}/${version}/${artifact}-${version}.pom"
+          if [[ "$version" != *-SNAPSHOT ]] && curl -sfI -u "x:${GITHUB_TOKEN}" "$url" >/dev/null; then
+            echo "::notice::${artifact} ${version} is already published. Change the version in pom.xml to publish again."
+            exit 0
+          fi
+          # The Maven Central plugin takes over the deploy phase, so the deploy goal is named directly.
+          mvn -B install org.apache.maven.plugins:maven-deploy-plugin:3.2.0:deploy \
+            -Dgpg.skip -DskipTests -Djacoco.skip \
+            -DaltDeploymentRepository=github::https://maven.pkg.github.com/${GITHUB_REPOSITORY}
