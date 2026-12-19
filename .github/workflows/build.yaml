@@ -4,7 +4,8 @@ name: Build
 # A green push to main also publishes the library to GitHub Packages, unless that version is already there:
 # change the version in pom.xml to publish a new one.
 #
-# Only the publish job, which runs on a push to main and never on a pull request, can write packages.
+# Only the publish job, which runs on a push or a manual run on main and never on a pull request,
+# can write packages.
 # The build job that runs pull request code is read-only.
 
 on:
