@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/** Loads the 1998 NFL season from team.db and score.db, for tests. Games have scores but no dates or sites. */
 public class NflDataLoader {
     public League loadLeague() throws IOException {
         List<Team> teams = loadTeams();
@@ -23,23 +24,14 @@ public class NflDataLoader {
                 .build();
     }
 
-    private List<Game> loadGames(List<Team> iTeams) throws IOException {
-        Map<Integer, Team> teams = iTeams.stream().collect(Collectors.toMap(Team::getId, Function.identity()));
-
+    private List<Game> loadGames(List<Team> teamList) throws IOException {
+        Map<String, Team> teams = teamList.stream().collect(Collectors.toMap(Team::id, Function.identity()));
         try (InputStream inputStream = ClassLoader.getSystemResource("score.db").openStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
-
             return reader.lines()
-                    .map(l -> l.split(" +"))
+                    .map(l -> l.trim().split(" +"))
                     .filter(s -> s.length == 4)
-                    .map(s -> new int[]{Integer.parseInt(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]), Integer.parseInt(s[3])})
-                    .map(f -> Game.builder()
-                            .team1(teams.get(f[0]))
-                            .team2(teams.get(f[2]))
-                            .score1(f[1])
-                            .score2(f[3])
-                            .build()
-                    )
+                    .map(f -> Game.of(teams.get(f[0]), Integer.parseInt(f[1]), teams.get(f[2]), Integer.parseInt(f[3])))
                     .toList();
         }
     }
@@ -47,14 +39,9 @@ public class NflDataLoader {
     private List<Team> loadTeams() throws IOException {
         try (InputStream inputStream = ClassLoader.getSystemResource("team.db").openStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
-
             return reader.lines()
                     .map(l -> l.split(" {3,}"))
-                    .map(f -> Team.builder()
-                            .id(Integer.parseInt(f[1]))
-                            .name(f[0])
-                            .build()
-                    )
+                    .map(f -> new Team(f[1].trim(), f[0].trim()))
                     .toList();
         }
     }

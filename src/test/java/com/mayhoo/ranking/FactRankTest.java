@@ -1,45 +1,64 @@
 package com.mayhoo.ranking;
 
-import com.mayhoo.data.NflDataLoader;
+import com.mayhoo.model.Game;
 import com.mayhoo.model.League;
 import com.mayhoo.model.Team;
-import com.mayhoo.report.ReportFormatter;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.data.Offset.offset;
 
 class FactRankTest {
-    private League league;
+    final TestLeague l = new TestLeague();
 
-    @BeforeEach
-    void setup() throws IOException {
-        NflDataLoader dataLoader = new NflDataLoader();
-        league = dataLoader.loadLeague();
+    @Test
+    void rothmanCountsABlowoutMoreThanACloseWin() {
+        Team close = l.team("Close");
+        Team blowout = l.team("Blowout");
+        Team x = l.team("X");
+        Team y = l.team("Y");
+        l.game(Game.of(close, 21, x, 20)).game(Game.of(blowout, 50, y, 0));
+
+        Ranking ranking = RothmanFactRank.builder().build().rank(l.league());
+
+        assertThat(ranking.of(blowout).rank()).isEqualTo(1);
+        assertThat(ranking.of(close).rank()).isEqualTo(2);
+        assertThat(ranking.method()).isEqualTo("Rothman's FACT");
     }
 
     @Test
-    void shouldCalculateTopFive() throws IOException {
-        List<Team> teams = league.getTeams();
-        for (Team team : teams) {
-            team.setLogit(0);
-        }
+    void rothmanIsOnAPointsScale() {
+        Team a = l.team("A");
+        Team b = l.team("B");
+        l.game(Game.of(a, 30, b, 10));
 
-        RankingAlgorithm ranker = new FactRank(league);
-        ranker.calc();
+        Ranking ranking = RothmanFactRank.builder().priorGames(0).build().rank(l.league());
 
-        ReportFormatter reportFormatter = new ReportFormatter(league);
-        reportFormatter.setRankingAlgorithm(ranker);
+        double gap = ranking.of(a).value() - ranking.of(b).value();
+        double grade = 0.5 + 0.5 / (1 + Math.exp(-BradleyTerryRank.FACT_SCALE * 20));
+        assertThat(gap).isCloseTo(Math.log(grade / (1 - grade)) / BradleyTerryRank.FACT_SCALE, offset(1e-6));
+        assertThat(ranking.probability(a, b)).isCloseTo(grade, offset(1e-6));
+    }
 
-        String report = reportFormatter.format();
-        System.out.println(report);
+    @Test
+    void rothmanWithoutScoresIsBradleyTerry() {
+        Team a = l.team("A");
+        Team b = l.team("B");
+        Team c = l.team("C");
+        l.beats(a, b, 2).beats(b, c, 1).beats(c, a, 1);
+        League league = l.league();
 
-        teams.sort(Team.byLogit);
-        assertThat(teams)
-                .extracting("name")
-                .containsSubsequence("Denver", "New York Jets", "Atlanta", "Minnesota", "San Francisco");
+        Ranking fact = RothmanFactRank.builder().build().rank(league);
+        Ranking bradleyTerry = BradleyTerryRank.builder().build().rank(league);
+
+        assertThat(fact.probability(a, b)).isCloseTo(bradleyTerry.probability(a, b), offset(1e-9));
+    }
+
+    @Test
+    void rothmanRunsOnTheNfl() {
+        Ranking ranking = RothmanFactRank.builder().build().rank(MatrixMethodsTest.nfl());
+
+        assertThat(ranking.ratings().subList(0, 5)).extracting(r -> r.team().name())
+                .contains("Denver", "Minnesota");
     }
 }

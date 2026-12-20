@@ -1,46 +1,37 @@
 package com.mayhoo.model;
 
-import lombok.Builder;
-import lombok.Data;
-import lombok.ToString;
+import java.util.Objects;
 
-import java.util.Comparator;
-
-@Data
-@Builder
-@ToString(of = {"id", "name"})
-public class Team {
-    public static final Comparator<? super Team> byLogit = Comparator.comparingDouble(Team::getLogit).reversed();
-    public static final Comparator<? super Team> byId = Comparator.comparingInt(Team::getId);
-    private int id;
-    @Builder.Default
-    private String name = "";
-    private double logit;
-    private double averageMarginPercent;
-    private double roundRobinEquivalent;
-    private int wins;
-    private int loses;
-    private int ties;
-    private int pointsFor;
-    private int pointsAgainst;
-
-    public void addWin() {
-        wins++;
+/**
+ * A team, player or anything else that plays games.
+ *
+ * @param id    what makes the team unique in a league; never null
+ * @param name  the name shown in reports; never null
+ * @param group an optional conference, division or other group; null when there is none
+ */
+public record Team(String id, String name, String group) {
+    public Team {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(name, "name");
     }
 
-    public void addLose() {
-        loses++;
+    /** A team with no group. */
+    public Team(String id, String name) {
+        this(id, name, null);
     }
 
-    public void addTie() {
-        ties++;
+    /** A team whose name is also its id, with no group. */
+    public Team(String name) {
+        this(name, name, null);
     }
 
-    public void addPointsFor(int score) {
-        pointsFor += score;
+    /** The same as {@code new Team(name)}. */
+    public static Team of(String name) {
+        return new Team(name);
     }
 
-    public void addPointsAgainst(int score) {
-        pointsAgainst += score;
+    @Override
+    public String toString() {
+        return name;
     }
 }

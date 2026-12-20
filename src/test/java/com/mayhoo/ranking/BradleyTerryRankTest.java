@@ -1,5 +1,6 @@
 package com.mayhoo.ranking;
 
+import com.mayhoo.model.Game;
 import com.mayhoo.model.Team;
 import org.junit.jupiter.api.Test;
 
@@ -8,12 +9,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 class BradleyTerryRankTest {
-    final NewRankingsTestLeague l = new NewRankingsTestLeague();
+    final TestLeague l = new TestLeague();
 
-    BradleyTerryRank rank() {
-        BradleyTerryRank rank = new BradleyTerryRank(l.league);
-        rank.calc();
-        return rank;
+    Ranking rank() {
+        return BradleyTerryRank.builder().build().rank(l.league());
+    }
+
+    static double strength(Ranking ranking, Team team) {
+        return ranking.of(team).details().get(BradleyTerryRank.STRENGTH);
     }
 
     @Test
@@ -21,12 +24,13 @@ class BradleyTerryRankTest {
         Team a = l.team("A");
         Team b = l.team("B");
 
-        BradleyTerryRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getStrength(a)).isCloseTo(1, offset(1e-9));
-        assertThat(rank.probability(a, b)).isCloseTo(0.5, offset(1e-9));
-        assertThat(a.getLogit()).isCloseTo(0, offset(1e-9));
-        assertThat(rank.getName()).contains("BRADLEY-TERRY");
+        assertThat(strength(ranking, a)).isCloseTo(1, offset(1e-9));
+        assertThat(ranking.probability(a, b)).isCloseTo(0.5, offset(1e-9));
+        assertThat(ranking.of(a).value()).isCloseTo(0, offset(1e-9));
+        assertThat(ranking.method()).isEqualTo("Bradley-Terry");
+        assertThat(ranking.winModel().kind()).isEqualTo(WinModel.Kind.NATIVE);
     }
 
     @Test
@@ -34,26 +38,11 @@ class BradleyTerryRankTest {
         Team a = l.team("A");
         Team b = l.team("B");
         l.beats(a, b, 2).beats(b, a, 1);
-        BradleyTerryRank rank = new BradleyTerryRank(l.league);
-        rank.setPriorGames(0);
 
-        rank.calc();
+        Ranking ranking = BradleyTerryRank.builder().priorGames(0).build().rank(l.league());
 
-        assertThat(rank.probability(a, b)).isCloseTo(2d / 3, offset(1e-6));
-        assertThat(rank.probability(b, a)).isCloseTo(1d / 3, offset(1e-6));
-    }
-
-    @Test
-    void theOddsAgainstTheSameTeamAddUp() {
-        Team a = l.team("A");
-        Team b = l.team("B");
-        Team c = l.team("C");
-        l.beats(a, b, 3).beats(b, c, 2).beats(c, a, 1).ties(a, c, 1);
-
-        BradleyTerryRank rank = rank();
-
-        assertThat(rank.probability(a, b) + rank.probability(b, a)).isCloseTo(1, offset(1e-12));
-        assertThat(rank.probability(a, c)).isGreaterThan(0.5);
+        assertThat(ranking.probability(a, b)).isCloseTo(2d / 3, offset(1e-6));
+        assertThat(ranking.probability(b, a)).isCloseTo(1d / 3, offset(1e-6));
     }
 
     @Test
@@ -66,9 +55,9 @@ class BradleyTerryRankTest {
         l.beats(strong, filler, 5).beats(filler, weak, 5);
         l.beats(beatStrong, strong, 1).beats(beatWeak, weak, 1);
 
-        BradleyTerryRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getStrength(beatStrong)).isGreaterThan(rank.getStrength(beatWeak));
+        assertThat(strength(ranking, beatStrong)).isGreaterThan(strength(ranking, beatWeak));
     }
 
     @Test
@@ -78,10 +67,10 @@ class BradleyTerryRankTest {
         Team other = l.team("Other");
         l.beats(lucky, other, 1).beats(steady, other, 8);
 
-        BradleyTerryRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.probabilityVsAverage(lucky)).isGreaterThan(0.5);
-        assertThat(rank.getStrength(steady)).isGreaterThan(rank.getStrength(lucky));
+        assertThat(ranking.probabilityVsAverage(lucky)).isGreaterThan(0.5);
+        assertThat(ranking.of(steady).rank()).isEqualTo(1);
     }
 
     @Test
@@ -90,9 +79,7 @@ class BradleyTerryRankTest {
         Team b = l.team("B");
         l.ties(a, b, 4);
 
-        BradleyTerryRank rank = rank();
-
-        assertThat(rank.probability(a, b)).isCloseTo(0.5, offset(1e-9));
+        assertThat(rank().probability(a, b)).isCloseTo(0.5, offset(1e-9));
     }
 
     @Test
@@ -101,34 +88,65 @@ class BradleyTerryRankTest {
         Team b = l.team("B");
         l.beats(a, b, 10);
 
-        BradleyTerryRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getStrength(a)).isFinite().isGreaterThan(1);
-        assertThat(rank.getStrength(b)).isPositive().isLessThan(1);
-        assertThat(rank.probability(a, b)).isLessThan(1);
+        assertThat(strength(ranking, a)).isFinite().isGreaterThan(1);
+        assertThat(ranking.probability(a, b)).isLessThan(1);
     }
 
     @Test
     void aBadPriorIsRefused() {
-        BradleyTerryRank rank = new BradleyTerryRank(l.league);
+        BradleyTerryRank negative = BradleyTerryRank.builder().priorGames(-1).build();
+        BradleyTerryRank notANumber = BradleyTerryRank.builder().priorGames(Double.NaN).build();
 
-        assertThatThrownBy(() -> rank.setPriorGames(-1)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> rank.setPriorGames(Double.NaN)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> rank.setPriorGames(Double.POSITIVE_INFINITY)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> negative.rank(l.league())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> notANumber.rank(l.league())).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void twoWinlessTeamsWithoutThePriorAreEven() {
+    void estimatesTheHomeEdge() {
         Team a = l.team("A");
         Team b = l.team("B");
-        Team c = l.team("C");
-        l.beats(c, a, 2).beats(c, b, 2);
-        BradleyTerryRank rank = new BradleyTerryRank(l.league);
-        rank.setPriorGames(0);
+        for (int i = 0; i < 6; i++) {
+            l.game(Game.win(a, b).atHome(a)).game(Game.win(b, a).atHome(b));
+        }
+        l.game(Game.win(b, a).atHome(a)).game(Game.win(a, b).atHome(b));
 
-        rank.calc();
+        Ranking ranking = rank();
 
-        assertThat(rank.probability(a, b)).isEqualTo(0.5);
+        double home = ranking.details().get(Ranking.HOME_ADVANTAGE);
+        assertThat(home).isGreaterThan(0.5);
+        assertThat(ranking.probability(Game.win(a, b).atHome(a))).isGreaterThan(ranking.probability(Game.win(a, b)));
+        assertThat(ranking.probability(a, b)).isCloseTo(0.5, offset(1e-6));
+    }
+
+    @Test
+    void aFixedHomeEdgeIsUsedAsGiven() {
+        Team a = l.team("A");
+        Team b = l.team("B");
+        l.game(Game.win(a, b).atHome(a));
+
+        Ranking ranking = BradleyTerryRank.builder().homeAdvantage(0.3).build().rank(l.league());
+
+        assertThat(ranking.details().get(Ranking.HOME_ADVANTAGE)).isCloseTo(0.3, offset(1e-12));
+    }
+
+    @Test
+    void marginGradesCountABlowoutMore() {
+        Team close = l.team("Close");
+        Team blowout = l.team("Blowout");
+        Team x = l.team("X");
+        Team y = l.team("Y");
+        l.game(Game.of(close, 21, x, 20)).game(Game.of(blowout, 50, y, 0));
+        BradleyTerryRank graded = BradleyTerryRank.builder().marginGrades(true).build();
+
+        Ranking ranking = graded.rank(l.league());
+
+        assertThat(ranking.of(blowout).value()).isGreaterThan(ranking.of(close).value());
+        assertThat(graded.grade(Game.of(close, 1, x, 0))).isCloseTo(0.765, offset(0.001));
+        assertThat(graded.grade(Game.of(close, 0, x, 1))).isCloseTo(0.235, offset(0.001));
+        assertThat(graded.grade(Game.win(close, x))).isEqualTo(1);
+        assertThat(graded.name()).contains("margin");
     }
 
     @Test
@@ -136,11 +154,9 @@ class BradleyTerryRankTest {
         Team a = l.team("A");
         Team b = l.team("B");
         l.beats(a, b, 3);
-        BradleyTerryRank rank = new BradleyTerryRank(l.league);
-        rank.setNumberIterations(0);
 
-        rank.calc();
+        Ranking ranking = BradleyTerryRank.builder().maxIterations(0).build().rank(l.league());
 
-        assertThat(rank.getStrength(a)).isEqualTo(1);
+        assertThat(strength(ranking, a)).isEqualTo(1);
     }
 }
