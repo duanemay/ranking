@@ -3,6 +3,10 @@ name: Build
 # Every pull request and push to main builds and tests (the build fails under 80% line coverage).
 # A green push to main also publishes the library to GitHub Packages, unless that version is already there:
 # change the version in pom.xml to publish a new one.
+#
+# Only the publish job, which runs on a push or a manual run on main and never on a pull request,
+# can write packages.
+# The build job that runs pull request code is read-only.
 
 on:
   workflow_dispatch:
@@ -13,11 +17,30 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B verify -Dgpg.skip
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -29,11 +52,7 @@ jobs:
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN
 
-      - name: Build and test
-        run: mvn -B verify -Dgpg.skip
-
       - name: Publish to GitHub Packages
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
