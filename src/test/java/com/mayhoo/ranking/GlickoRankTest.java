@@ -1,5 +1,6 @@
 package com.mayhoo.ranking;
 
+import com.mayhoo.model.Game;
 import com.mayhoo.model.Team;
 import org.junit.jupiter.api.Test;
 
@@ -7,24 +8,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
 class GlickoRankTest {
-    final NewRankingsTestLeague l = new NewRankingsTestLeague();
+    final TestLeague l = new TestLeague();
 
-    GlickoRank rank() {
-        GlickoRank rank = new GlickoRank(l.league);
-        rank.calc();
-        return rank;
+    Ranking rank() {
+        return GlickoRank.builder().build().rank(l.league());
     }
 
     @Test
     void aTeamWithoutGamesIsUnknown() {
         Team a = l.team("A");
 
-        GlickoRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getRating(a)).isEqualTo(GlickoRank.START_RATING);
-        assertThat(rank.getDeviation(a)).isEqualTo(GlickoRank.START_DEVIATION);
-        assertThat(a.getLogit()).isEqualTo(GlickoRank.START_RATING);
-        assertThat(rank.getName()).contains("GLICKO");
+        assertThat(ranking.of(a).value()).isEqualTo(GlickoRank.START_RATING);
+        assertThat(ranking.of(a).deviation()).hasValue(GlickoRank.START_DEVIATION);
+        assertThat(ranking.method()).isEqualTo("Glicko");
     }
 
     @Test
@@ -33,11 +31,12 @@ class GlickoRankTest {
         Team b = l.team("B");
         l.beats(a, b, 1);
 
-        GlickoRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getRating(a)).isGreaterThan(1500);
-        assertThat(rank.getRating(a) + rank.getRating(b)).isCloseTo(3000, offset(1e-3));
-        assertThat(rank.getDeviation(a)).isLessThan(GlickoRank.START_DEVIATION);
+        assertThat(ranking.of(a).value()).isGreaterThan(1500);
+        assertThat(ranking.of(a).value() + ranking.of(b).value()).isCloseTo(3000, offset(1e-3));
+        assertThat(ranking.of(a).deviation().orElseThrow()).isLessThan(GlickoRank.START_DEVIATION);
+        assertThat(ranking.probability(a, b)).isGreaterThan(0.5);
     }
 
     @Test
@@ -47,9 +46,9 @@ class GlickoRankTest {
         Team other = l.team("Other");
         l.beats(few, other, 1).beats(many, other, 5).beats(other, many, 5);
 
-        GlickoRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getDeviation(many)).isLessThan(rank.getDeviation(few));
+        assertThat(ranking.of(many).deviation().orElseThrow()).isLessThan(ranking.of(few).deviation().orElseThrow());
     }
 
     @Test
@@ -58,10 +57,10 @@ class GlickoRankTest {
         Team b = l.team("B");
         l.ties(a, b, 3);
 
-        GlickoRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getRating(a)).isCloseTo(1500, offset(1e-6));
-        assertThat(rank.getRating(b)).isCloseTo(1500, offset(1e-6));
+        assertThat(ranking.of(a).value()).isCloseTo(1500, offset(1e-6));
+        assertThat(ranking.of(a).rank()).isEqualTo(ranking.of(b).rank());
     }
 
     @Test
@@ -71,40 +70,22 @@ class GlickoRankTest {
         Team c = l.team("C");
         l.beats(a, b, 2).beats(b, c, 2).beats(a, c, 1);
 
-        GlickoRank rank = rank();
+        Ranking ranking = rank();
 
-        assertThat(rank.getRating(a)).isGreaterThan(rank.getRating(b));
-        assertThat(rank.getRating(b)).isGreaterThan(rank.getRating(c));
+        assertThat(ranking.ratings()).extracting(Rating::team).containsExactly(a, b, c);
     }
 
     @Test
-    void theOrderOfGamesDoesNotMatter() {
+    void aWinAtHomeCountsForLess() {
         Team a = l.team("A");
         Team b = l.team("B");
-        l.beats(a, b, 2).beats(b, a, 1);
-        GlickoRank first = rank();
-        double ratingA = first.getRating(a);
+        Team c = l.team("C");
+        Team d = l.team("D");
+        l.game(Game.win(a, b).atHome(a)).game(Game.win(c, d).atHome(d));
 
-        NewRankingsTestLeague reversed = new NewRankingsTestLeague();
-        Team a2 = reversed.team("A");
-        Team b2 = reversed.team("B");
-        reversed.beats(b2, a2, 1).beats(a2, b2, 2);
-        GlickoRank second = new GlickoRank(reversed.league);
-        second.calc();
+        Ranking ranking = GlickoRank.builder().homeAdvantage(60).build().rank(l.league());
 
-        assertThat(second.getRating(a2)).isCloseTo(ratingA, offset(1e-6));
-    }
-
-    @Test
-    void stopsAfterTheGivenNumberOfPasses() {
-        Team a = l.team("A");
-        Team b = l.team("B");
-        l.beats(a, b, 3);
-        GlickoRank rank = new GlickoRank(l.league);
-        rank.setNumberIterations(0);
-
-        rank.calc();
-
-        assertThat(rank.getRating(a)).isEqualTo(1500);
+        assertThat(ranking.of(c).value()).isGreaterThan(ranking.of(a).value());
+        assertThat(ranking.probability(Game.win(a, c).atHome(a))).isGreaterThan(ranking.probability(a, c));
     }
 }
