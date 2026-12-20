@@ -2,102 +2,52 @@ package com.mayhoo.ranking;
 
 import com.mayhoo.model.Game;
 import com.mayhoo.model.League;
-import com.mayhoo.model.Team;
+import lombok.Builder;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Translated by Duane May from code by DAVID ROTHMAN, 11/9/90
- * MAXIMUM LIKELIHOOD ESTIMATES OF LOGITS
+ * Wesley Colley's method: wins and losses only, adjusted for strength of schedule.
+ * <p>
+ * Solves C r = b, where C has 2 + games played on the diagonal and minus the number of meetings off it, and
+ * b = 1 + (wins - losses) / 2. A tie counts as a game played and adds nothing to b, the same as half a win and half
+ * a loss. Ratings average exactly 0.5. Scores, home field and dates are ignored. Win chances are fitted.
  *
- * @link <a href="http://www.colleyrankings.com/">colley rankings</a>
+ * @link <a href="https://www.colleyrankings.com/">Colley's paper, "Colley's Bias Free College Football Ranking Method"</a>
  */
-
-public class ColleyRank implements RankingAlgorithm {
-    private final League league;
-    private int numberIterations = 99;
-
-    public ColleyRank(League league) {
-        this.league = league;
+@Builder
+public final class ColleyRank implements RankingAlgorithm {
+    @Override
+    public String name() {
+        return "Colley";
     }
 
     @Override
-    public String getName() {
-        return "     DUANE'S VERSION OF THE COLLEY RANKING ALGORITHM";
-    }
-
-    @Override
-    public void setNumberIterations(int numberIterations) {
-        this.numberIterations = numberIterations;
-    }
-
-    @Override
-    public void calc() {
-        List<Game> games = league.getGames();
-        List<Team> teams = league.getTeams();
-
-        // fill games By team
-        Map<Team, List<Game>> gamesByTeam = new HashMap<>();
-        for (Game game : games) {
-            Team team1 = game.getTeam1();
-            List<Game> gameList = getGameList(gamesByTeam, team1);
-            gameList.add(game);
-
-            Team team2 = game.getTeam2();
-            gameList = getGameList(gamesByTeam, team2);
-            gameList.add(game);
+    public Ranking rank(League league) {
+        TeamIndex index = new TeamIndex(league);
+        int n = index.size();
+        double[][] c = new double[n][n];
+        double[] b = new double[n];
+        for (int i = 0; i < n; i++) {
+            c[i][i] = 2;
+            b[i] = 1;
         }
-
-        // Set Initial ratings values
-        Map<Team, Double> ratings = new HashMap<>();
-        for (Team team : teams) {
-            double wins = team.getWins();
-            double teamNumberGames = wins + team.getLoses();
-
-            double rating = (1d + wins) / (2 + teamNumberGames);
-            ratings.put(team, rating);
-        }
-
-        // iterate on corrections
-        for (int iteration = 0; iteration < numberIterations; iteration++) {
-            Map<Team, Double> newRatings = new HashMap<>();
-
-            for (Team team : teams) {
-                double wins = team.getWins();
-                double loses = team.getLoses();
-                double teamWinsMinusLoses = wins - loses;
-                double teamNumberGames = wins + loses;
-
-                double correction = teamWinsMinusLoses / 2;
-                List<Game> gameList = getGameList(gamesByTeam, team);
-                for (Game game : gameList) {
-                    Team opponent = game.getTeam1();
-                    if (team == opponent) {
-                        opponent = game.getTeam2();
-                    }
-
-                    double opponentRating = ratings.get(opponent);
-                    correction += opponentRating;
-                }
-
-                double newRating = (1d + correction) / (2 + teamNumberGames);
-                newRatings.put(team, newRating);
+        for (Game game : league.games()) {
+            int i = index.of(game.team1());
+            int j = index.of(game.team2());
+            c[i][i]++;
+            c[j][j]++;
+            c[i][j]--;
+            c[j][i]--;
+            if (!game.isTie()) {
+                int winner = game.score1() > game.score2() ? i : j;
+                int loser = winner == i ? j : i;
+                b[winner] += 0.5;
+                b[loser] -= 0.5;
             }
-
-            ratings = newRatings;
         }
-
-        // set final values into team object
-        for (Team team : teams) {
-            double logit = ratings.get(team);
-            team.setLogit(logit);
-        }
-    }
-
-    private List<Game> getGameList(Map<Team, List<Game>> gamesByTeam, Team team) {
-        return gamesByTeam.computeIfAbsent(team, k -> new ArrayList<>());
+        Map<com.mayhoo.model.Team, Double> values = index.values(n == 0 ? new double[0] : Matrices.solve(c, b));
+        return Ranking.of(name(), values, Map.of(), Map.of(), Stats.fitLogistic(league.games(), values),
+                Map.of(Ranking.AVERAGE, 0.5));
     }
 }
