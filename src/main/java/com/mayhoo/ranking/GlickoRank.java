@@ -78,7 +78,9 @@ public class GlickoRank implements RankingAlgorithm {
                 double inverseD2 = 0;
                 double sum = 0;
                 for (Result result : results.get(team)) {
-                    double g = g(deviation.get(result.opponent()));
+                    // Every opponent is still at its start-of-period deviation: the games of this period
+                    // don't count twice by shrinking the opponents' ± first.
+                    double g = g(START_DEVIATION);
                     double e = expected(r, rating.get(result.opponent()), g);
                     inverseD2 += g * g * e * (1 - e);
                     sum += g * (result.score() - e);

@@ -49,6 +49,9 @@ public class BradleyTerryRank implements RankingAlgorithm {
 
     /** Games each team plays against an average team, half of them won. 0 turns the pull toward average off. */
     public void setPriorGames(double priorGames) {
+        if (!Double.isFinite(priorGames) || priorGames < 0) {
+            throw new IllegalArgumentException("Prior games must be 0 or more, not " + priorGames);
+        }
         this.priorGames = priorGames;
     }
 
@@ -112,7 +115,9 @@ public class BradleyTerryRank implements RankingAlgorithm {
     /** The chance that {@code team} beats {@code opponent}, from 0 to 1. */
     public double probability(Team team, Team opponent) {
         double strength = getStrength(team);
-        return strength / (strength + getStrength(opponent));
+        double total = strength + getStrength(opponent);
+        // Without the prior, two teams that never won both have strength 0: neither is favored.
+        return total == 0 ? 0.5 : strength / total;
     }
 
     /** The chance that the team beats an average team, from 0 to 1. */

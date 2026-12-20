@@ -4,6 +4,7 @@ import com.mayhoo.model.Team;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 class BradleyTerryRankTest {
@@ -105,6 +106,29 @@ class BradleyTerryRankTest {
         assertThat(rank.getStrength(a)).isFinite().isGreaterThan(1);
         assertThat(rank.getStrength(b)).isPositive().isLessThan(1);
         assertThat(rank.probability(a, b)).isLessThan(1);
+    }
+
+    @Test
+    void aBadPriorIsRefused() {
+        BradleyTerryRank rank = new BradleyTerryRank(l.league);
+
+        assertThatThrownBy(() -> rank.setPriorGames(-1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> rank.setPriorGames(Double.NaN)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> rank.setPriorGames(Double.POSITIVE_INFINITY)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void twoWinlessTeamsWithoutThePriorAreEven() {
+        Team a = l.team("A");
+        Team b = l.team("B");
+        Team c = l.team("C");
+        l.beats(c, a, 2).beats(c, b, 2);
+        BradleyTerryRank rank = new BradleyTerryRank(l.league);
+        rank.setPriorGames(0);
+
+        rank.calc();
+
+        assertThat(rank.probability(a, b)).isEqualTo(0.5);
     }
 
     @Test
