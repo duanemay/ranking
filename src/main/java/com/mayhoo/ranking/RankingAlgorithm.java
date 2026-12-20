@@ -1,11 +1,12 @@
 package com.mayhoo.ranking;
 
-import java.io.IOException;
+import com.mayhoo.model.League;
 
+/** A way to rank the teams of a league. Implementations are immutable and safe to reuse. */
 public interface RankingAlgorithm {
-    String getName();
+    /** A short display name, such as "Colley". */
+    String name();
 
-    void setNumberIterations(int numberIterations);
-
-    void calc() throws IOException;
+    /** Ranks every team in the league; nothing in the league changes. */
+    Ranking rank(League league);
 }

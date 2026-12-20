@@ -1,64 +1,44 @@
 package com.mayhoo.report;
 
 import com.mayhoo.model.League;
-import com.mayhoo.model.Team;
-import com.mayhoo.ranking.RankingAlgorithm;
+import com.mayhoo.model.TeamRecord;
+import com.mayhoo.ranking.Rating;
+import com.mayhoo.ranking.Ranking;
+import lombok.Builder;
 
-import java.util.List;
+/**
+ * Prints a ranking as a text table, best first.
+ * <p>
+ * The line format is a {@link String#format} pattern that can use these arguments by position: 1 team id, 2 team
+ * name, 3 team group (or ""), 4 rating, 5 win percent (ties half), 6 the ± (or 0), 7 points for, 8 points against,
+ * 9 wins, 10 losses, 11 ties, 12 rank.
+ */
+@Builder
+public final class ReportFormatter {
+    @Builder.Default
+    private final String headerLine = " RANK TEAM                       RATING  PCT.       ±   PF  PA   W  L T";
+    @Builder.Default
+    private final String lineFormat = "%12$5d %2$-23s %4$11.3f  %5$#.3f %6$7.1f %7$4d %8$3d %9$3d %10$2d %11$1d%n";
 
-public class ReportFormatter {
-    private final League league;
-
-    String rankingAlgorithmName;
-    String lineFormat = "%12$5d %2$-23s %3$-9s %4$2.2f  %5$#.3f  %6$#.3f %7$3d %8$3d %9$2d %10$2d %11$1d\n";
-    String headerLine = " RANK TEAM                             LOGIT  PCT.   RRE   PF  PA   W  L T";
-
-    public ReportFormatter(League league) {
-        this.league = league;
-    }
-
-    public void setHeaderLine(String headerLine) {
-        this.headerLine = headerLine;
-    }
-
-    public void setLineFormat(String lineFormat) {
-        this.lineFormat = lineFormat;
-    }
-
-    public void setRankingAlgorithm(RankingAlgorithm rankingAlgorithm) {
-        rankingAlgorithmName = rankingAlgorithm.getName();
-    }
-
-    public String format() {
+    public String format(League league, Ranking ranking) {
         StringBuilder buf = new StringBuilder();
-        String title = league.getTitle();
-        int numGames = league.getGames().size();
-        int numTeams = league.getTeams().size();
-
-        if (title != null) {
-            buf.append("                 ").append(title).append("\n");
+        if (league.title() != null) {
+            buf.append("                 ").append(league.title()).append('\n');
         }
-        buf.append(String.format("    BASED ON %4d GAMES BETWEEN %3d TEAMS, AND NO OTHER INFORMATION%n", numGames, numTeams));
-        buf.append("\n");
-        if (rankingAlgorithmName != null) {
-            buf.append("      ").append(rankingAlgorithmName).append("\n");
+        buf.append(String.format("    BASED ON %4d GAMES BETWEEN %3d TEAMS, AND NO OTHER INFORMATION%n",
+                league.games().size(), league.teams().size()));
+        buf.append('\n');
+        buf.append("      ").append(ranking.method()).append('\n');
+        buf.append('\n');
+        buf.append(headerLine).append('\n');
+        buf.append('\n');
+        for (Rating rating : ranking.ratings()) {
+            TeamRecord record = league.record(rating.team());
+            String group = rating.team().group() == null ? "" : rating.team().group();
+            buf.append(String.format(lineFormat, rating.team().id(), rating.team().name(), group, rating.value(),
+                    record.winPercent(), rating.deviation().orElse(0), record.pointsFor(), record.pointsAgainst(),
+                    record.wins(), record.losses(), record.ties(), rating.rank()));
         }
-        buf.append("\n");
-        buf.append(headerLine).append("\n");
-        buf.append("\n");
-
-        List<Team> teams = league.getTeams();
-        teams.sort(Team.byLogit);
-        int rank = 0;
-
-        for (Team team : teams) {
-            rank++;
-            String teamLine = String.format(lineFormat, team
-                    .getId(), team.getName(), "", team.getLogit(), team.getAverageMarginPercent(), team.getRoundRobinEquivalent(), team
-                    .getPointsFor(), team.getPointsAgainst(), team.getWins(), team.getLoses(), team.getTies(), rank);
-            buf.append(teamLine);
-        }
-
         return buf.toString();
     }
 }
