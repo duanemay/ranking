@@ -3,15 +3,15 @@
 Rank teams from a season of game results. Ten methods, from Colley's wins-only matrix to game-by-game Glicko-2, share one small API: build a `League`, pick a method, get a `Ranking` with ratings, ranks and win chances.
 
 ```java
-Team michigan = Team.of("Michigan");
-Team ohioState = Team.of("Ohio State");
 Team msu = Team.of("Michigan State");
+Team ohioState = Team.of("Ohio State");
+Team iowa = Team.of("Iowa");
 
 League league = League.builder()
         .title("Big Ten")
-        .game(Game.of(michigan, 27, ohioState, 24).atHome(ohioState).on(LocalDate.of(2026, 11, 28)))
-        .game(Game.win(msu, ohioState))          // only the winner is known
-        .game(Game.tie(michigan, msu))           // a tie with no score
+        .game(Game.of(msu, 27, ohioState, 24).atHome(ohioState).on(LocalDate.of(2026, 11, 28)))
+        .game(Game.win(msu, iowa))               // only the winner is known
+        .game(Game.tie(ohioState, iowa))         // a tie with no score
         .build();
 
 Ranking ranking = BradleyTerryRank.builder().build().rank(league);
@@ -19,7 +19,7 @@ Ranking ranking = BradleyTerryRank.builder().build().rank(league);
 for (Rating rating : ranking.ratings()) {        // best first
     System.out.println(rating.rank() + " " + rating.team().name() + " " + rating.value());
 }
-double chance = ranking.probability(michigan, ohioState);   // neutral site
+double chance = ranking.probability(msu, ohioState);   // neutral site
 ```
 
 ## Getting it
