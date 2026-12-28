@@ -94,7 +94,7 @@ The top ten of the 2024 NFL regular season, 272 games, ranked by three methods:
 | 9 | LA Chargers 11-6 | LA Chargers 11-6 | LA Chargers 11-6 |
 | 10 | Kansas City 15-2 | LA Rams 10-7 | Tampa Bay 10-7 |
 
-Massey ranks by scoring margin, so Kansas City, which won 15 games mostly by small margins, drops to 10th, and Baltimore's large margins lift it to 2nd. Bradley-Terry and Colley look only at who won, against whom, so their orders are close to the standings, adjusted for schedule. Massey's ratings are in points: Detroit at 13.8 and Baltimore at 9.9 means Massey expects Detroit by about 4 on a neutral field.
+Massey ranks by scoring margin, so Kansas City, which won 15 games mostly by small margins, drops to 10th, and Baltimore's large margins lift it to 2nd. Bradley-Terry and Colley ignore the score and look at who won and against whom, and Bradley-Terry also estimates the home edge, so their orders are close to the standings, adjusted for schedule. Massey's ratings are in points: Detroit at 13.8 and Baltimore at 9.9 means Massey expects Detroit by about 4 on a neutral field.
 
 ## A college season next to the AP poll
 
