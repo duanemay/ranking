@@ -152,6 +152,10 @@
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central</publishingServerId>
+                    <!-- Release on Maven Central as soon as the upload passes validation, and wait until it is
+                         published so a failed release fails the build. Without this it waits in the Portal. -->
+                    <autoPublish>true</autoPublish>
+                    <waitUntil>published</waitUntil>
                 </configuration>
             </plugin>
             <plugin>
