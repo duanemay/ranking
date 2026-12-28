@@ -71,20 +71,20 @@ A league can mix games with and without scores; each method uses the score where
 
 Ten-fold cross-validation: each method ranks the season without a tenth of the games, then predicts that tenth. Log loss is lower when the win chances are better; 0.693 is a coin flip.
 
-| Method | NFL 1998 accuracy | NFL 1998 log loss | College 2015 accuracy | College 2015 log loss |
+| Method | NFL 2016, 2023, 2024 accuracy | NFL 2016, 2023, 2024 log loss | College 2015 accuracy | College 2015 log loss |
 | --- | --- | --- | --- | --- |
-| Massey | 0.705 | 0.601 | 0.795 | 0.422 |
-| Offense-Defense | 0.713 | 0.614 | 0.781 | 0.496 |
-| Rothman's FACT | 0.665 | 0.603 | 0.766 | 0.480 |
-| Markov | 0.693 | 0.590 | 0.751 | 0.513 |
-| Bradley-Terry | 0.653 | 0.624 | 0.755 | 0.491 |
-| Glicko-2 | 0.649 | 0.633 | 0.742 | 0.509 |
-| Glicko | 0.649 | 0.614 | 0.733 | 0.549 |
-| Colley | 0.641 | 0.647 | 0.757 | 0.551 |
-| Elo | 0.645 | 0.634 | 0.728 | 0.620 |
-| Keener | 0.645 | 0.639 | 0.626 | 0.645 |
+| Massey | 0.643 | 0.636 | 0.795 | 0.422 |
+| Offense-Defense | 0.638 | 0.651 | 0.781 | 0.496 |
+| Rothman's FACT | 0.651 | 0.625 | 0.766 | 0.480 |
+| Markov | 0.656 | 0.633 | 0.751 | 0.513 |
+| Bradley-Terry | 0.650 | 0.646 | 0.755 | 0.491 |
+| Glicko-2 | 0.650 | 0.657 | 0.742 | 0.509 |
+| Glicko | 0.643 | 0.635 | 0.733 | 0.549 |
+| Colley | 0.657 | 0.665 | 0.757 | 0.551 |
+| Elo | 0.636 | 0.648 | 0.728 | 0.620 |
+| Keener | 0.620 | 0.665 | 0.626 | 0.645 |
 
-All methods ran with their defaults, so home field was estimated only by Massey, Bradley-Terry and Rothman's FACT. The data is in `src/test/resources`.
+The NFL figures combine three seasons, each ranked on its own with its playoffs included, using dates and home teams from [nflverse](https://github.com/nflverse/nfldata). All methods ran with their defaults, so home field was estimated only by Massey, Bradley-Terry and Rothman's FACT. The data is in `src/test/resources`.
 
 ## The API
 
