@@ -38,4 +38,23 @@ class DataLoaderTest {
         assertThat(first.date()).isEqualTo(LocalDate.of(2015, 8, 22));
         assertThat(league.games()).anyMatch(g -> g.homeTeam() == null);
     }
+
+    @Test
+    void loadsNflSeasonsWithDatesHomeTeamsAndNeutralSites() throws IOException {
+        League league = new NflverseLoader().loadSeason(2024);
+        assertThat(league.teams()).hasSize(32);
+        assertThat(league.games()).hasSize(285);
+        Game first = league.games().getFirst();
+        assertThat(first.team1().name()).isEqualTo("BAL");
+        assertThat(first.score1()).isEqualTo(20);
+        assertThat(first.team2().name()).isEqualTo("KC");
+        assertThat(first.score2()).isEqualTo(27);
+        assertThat(first.homeTeam()).isEqualTo(first.team2());
+        assertThat(first.date()).isEqualTo(LocalDate.of(2024, 9, 5));
+        assertThat(league.games()).filteredOn(g -> g.homeTeam() == null).hasSize(7);
+
+        assertThat(new NflverseLoader().loadSeason(2024, false).games()).hasSize(272);
+        assertThat(new NflverseLoader().loadSeason(2016).games()).anyMatch(Game::isTie);
+        assertThat(new NflverseLoader().loadSeason(2023).games()).hasSize(285);
+    }
 }
