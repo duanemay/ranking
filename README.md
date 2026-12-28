@@ -16,11 +16,21 @@ League league = League.builder()
 
 Ranking ranking = BradleyTerryRank.builder().build().rank(league);
 
-for (Rating rating : ranking.ratings()) {        // best first: Detroit Lions
-    System.out.println(rating.rank() + " " + rating.team().name() + " " + rating.value());
+for (Rating rating : ranking.ratings()) {        // best first
+    System.out.printf("%d %s %.3f%n", rating.rank(), rating.team().name(), rating.value());
 }
 double chance = ranking.probability(lions, chiefs);   // neutral site
 ```
+
+It prints the teams in order, best first, and `chance` is 0.816:
+
+```
+1 Detroit Lions 0.679
+2 Green Bay Packers 0.117
+3 Kansas City Chiefs -0.813
+```
+
+Bradley-Terry's ratings are on a log-odds scale, so only the gaps matter: the Lions' 1.49 lead over the Chiefs is the 82% chance.
 
 ## Getting it
 
@@ -67,6 +77,25 @@ A league can mix games with and without scores; each method uses the score where
 
 **You're not sure.** Score a few methods on your own games with `Evaluation.crossValidated` and pick the one that predicts best.
 
+## A whole season, three ways
+
+The top ten of the 2024 NFL regular season, 272 games, ranked by three methods:
+
+| Rank | Massey (points) | Bradley-Terry (wins) | Colley (wins) |
+| --- | --- | --- | --- |
+| 1 | Detroit 15-2 | Detroit 15-2 | Detroit 15-2 |
+| 2 | Baltimore 12-5 | Kansas City 15-2 | Kansas City 15-2 |
+| 3 | Green Bay 11-6 | Minnesota 14-3 | Minnesota 14-3 |
+| 4 | Buffalo 13-4 | Philadelphia 14-3 | Philadelphia 14-3 |
+| 5 | Philadelphia 14-3 | Buffalo 13-4 | Baltimore 12-5 |
+| 6 | Tampa Bay 10-7 | Baltimore 12-5 | Buffalo 13-4 |
+| 7 | Denver 10-7 | Green Bay 11-6 | Green Bay 11-6 |
+| 8 | Minnesota 14-3 | Washington 12-5 | Washington 12-5 |
+| 9 | LA Chargers 11-6 | LA Chargers 11-6 | LA Chargers 11-6 |
+| 10 | Kansas City 15-2 | LA Rams 10-7 | Tampa Bay 10-7 |
+
+Massey ranks by scoring margin, so Kansas City, which won 15 games mostly by small margins, drops to 10th, and Baltimore's large margins lift it to 2nd. Bradley-Terry and Colley look only at who won, against whom, so their orders are close to the standings, adjusted for schedule. Massey's ratings are in points: Detroit at 13.8 and Baltimore at 9.9 means Massey expects Detroit by about 4 on a neutral field.
+
 ## How well they predict
 
 Ten-fold cross-validation: each method ranks the season without a tenth of the games, then predicts that tenth. Log loss is lower when the win chances are better; 0.693 is a coin flip.
@@ -91,15 +120,15 @@ The NFL figures combine three seasons, each ranked on its own with its playoffs 
 ### Teams and games
 
 ```java
-Team a = new Team("DET", "Detroit Lions");   // id and name
-Team b = Team.of("Name");                    // the name is the id
-Team c = new Team("KC", "Kansas City Chiefs", "AFC West");  // with a group, such as a division
+Team msu = Team.of("Michigan State University");      // the name is the id
+Team um = new Team("UM", "Michigan");                 // id and name
+Team uiuc = new Team("UIUC", "Illinois", "Big Ten");  // with a group, such as a conference
 
-Game.of(a, 21, b, 14)                        // a scored game
-Game.win(a, b)                               // only the winner is known
-Game.tie(b, c)                               // a tie with no score
-Game.of(a, 21, b, 14).atHome(b)              // b at home; no atHome means a neutral or unknown site
-Game.of(a, 21, b, 14).on(LocalDate.of(2026, 9, 5))
+Game.of(msu, 21, um, 14)                              // a scored game
+Game.win(uiuc, um)                                    // only the winner is known
+Game.tie(msu, uiuc)                                   // a tie with no score
+Game.of(msu, 21, um, 14).atHome(um)                   // UM at home; no atHome means a neutral or unknown site
+Game.of(msu, 21, um, 14).on(LocalDate.of(2026, 9, 5))
 ```
 
 `League.builder()` adds the teams it sees in games; add teams with no games with `team(...)`. A league is immutable. `league.record(team)` gives wins, losses, ties and points; `league.through(date)` keeps the games up to a date; `league.withoutTeamsWithNoGames()` drops teams that never played.
@@ -124,10 +153,10 @@ A method never changes the league, so you can run several on the same league and
 ### Win chances
 
 ```java
-ranking.probability(a, b);                          // a beats b at a neutral site
-ranking.probability(Game.win(a, b).atHome(a));      // the game's first team wins, with its home team
-ranking.probabilityVsAverage(a);                    // a beats an average team
-ranking.winModel().kind();                          // NATIVE, MARGIN or FITTED
+ranking.probability(msu, um);                        // MSU beats UM at a neutral site
+ranking.probability(Game.win(msu, um).atHome(msu));  // the game's first team wins, with its home team
+ranking.probabilityVsAverage(msu);                   // MSU beats an average team
+ranking.winModel().kind();                           // NATIVE, MARGIN or FITTED
 ```
 
 Bradley-Terry, Rothman's FACT, Glicko, Elo and Glicko-2 use their own formula (`NATIVE`). Massey turns its predicted margin into a chance with a normal curve, using the spread of its own misses (`MARGIN`), as Massey's site describes. Colley, Keener, Markov and Offense-Defense have no formula of their own, so a logistic curve is fitted to the league's games (`FITTED`).
