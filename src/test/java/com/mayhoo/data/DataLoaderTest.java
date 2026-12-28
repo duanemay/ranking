@@ -57,4 +57,22 @@ class DataLoaderTest {
         assertThat(new NflverseLoader().loadSeason(2016).games()).anyMatch(Game::isTie);
         assertThat(new NflverseLoader().loadSeason(2023).games()).hasSize(285);
     }
+
+    @Test
+    void ranksThe2015FbsSeasonLikeTheReadmeSays() throws IOException {
+        java.util.Set<String> fbs = new java.util.HashSet<>(java.nio.file.Files.readAllLines(
+                java.nio.file.Path.of(ClassLoader.getSystemResource("fbs2015.txt").getPath())));
+        assertThat(fbs).hasSize(128);
+        League all = new CollegeFootballLoader().loadLeague();
+        League league = League.builder().title("2015 FBS")
+                .games(all.games().stream()
+                        .filter(g -> fbs.contains(g.team1().name()) && fbs.contains(g.team2().name()))
+                        .toList())
+                .build();
+        assertThat(league.games()).hasSize(708);
+        assertThat(league.teams()).hasSize(128);
+        assertThat(com.mayhoo.ranking.BradleyTerryRank.builder().build().rank(league).ratings().subList(0, 5))
+                .extracting(r -> r.team().name())
+                .containsExactly("Clemson", "Iowa", "Alabama", "Oklahoma", "Michigan St");
+    }
 }
