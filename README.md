@@ -16,11 +16,21 @@ League league = League.builder()
 
 Ranking ranking = BradleyTerryRank.builder().build().rank(league);
 
-for (Rating rating : ranking.ratings()) {        // best first: Detroit Lions
-    System.out.println(rating.rank() + " " + rating.team().name() + " " + rating.value());
+for (Rating rating : ranking.ratings()) {        // best first
+    System.out.printf("%d %s %.3f%n", rating.rank(), rating.team().name(), rating.value());
 }
 double chance = ranking.probability(lions, chiefs);   // neutral site
 ```
+
+It prints the teams in order, best first, and `chance` is 0.816:
+
+```
+1 Detroit Lions 0.679
+2 Green Bay Packers 0.117
+3 Kansas City Chiefs -0.813
+```
+
+Bradley-Terry's ratings are on a log-odds scale, so only the gaps matter: the Lions' 1.49 lead over the Chiefs is the 82% chance.
 
 ## Getting it
 
@@ -66,6 +76,25 @@ A league can mix games with and without scores; each method uses the score where
 **Home field matters.** Give games a home team with `atHome`. `MasseyRank`, `BradleyTerryRank` and `RothmanFactRank` estimate the home edge from your games; the others take it as a setting.
 
 **You're not sure.** Score a few methods on your own games with `Evaluation.crossValidated` and pick the one that predicts best.
+
+## A whole season, three ways
+
+The top ten of the 2024 NFL regular season, 272 games, ranked by three methods:
+
+| Rank | Massey (points) | Bradley-Terry (wins) | Colley (wins) |
+| --- | --- | --- | --- |
+| 1 | Detroit 15-2 | Detroit 15-2 | Detroit 15-2 |
+| 2 | Baltimore 12-5 | Kansas City 15-2 | Kansas City 15-2 |
+| 3 | Green Bay 11-6 | Minnesota 14-3 | Minnesota 14-3 |
+| 4 | Buffalo 13-4 | Philadelphia 14-3 | Philadelphia 14-3 |
+| 5 | Philadelphia 14-3 | Buffalo 13-4 | Baltimore 12-5 |
+| 6 | Tampa Bay 10-7 | Baltimore 12-5 | Buffalo 13-4 |
+| 7 | Denver 10-7 | Green Bay 11-6 | Green Bay 11-6 |
+| 8 | Minnesota 14-3 | Washington 12-5 | Washington 12-5 |
+| 9 | LA Chargers 11-6 | LA Chargers 11-6 | LA Chargers 11-6 |
+| 10 | Kansas City 15-2 | LA Rams 10-7 | Tampa Bay 10-7 |
+
+Massey ranks by scoring margin, so Kansas City, which won 15 games mostly by small margins, drops to 10th, and Baltimore's large margins lift it to 2nd. Bradley-Terry and Colley look only at who won, against whom, so their orders are close to the standings, adjusted for schedule. Massey's ratings are in points: Detroit at 13.8 and Baltimore at 9.9 means Massey expects Detroit by about 4 on a neutral field.
 
 ## How well they predict
 
