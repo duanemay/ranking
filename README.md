@@ -120,15 +120,15 @@ The NFL figures combine three seasons, each ranked on its own with its playoffs 
 ### Teams and games
 
 ```java
-Team a = new Team("DET", "Detroit Lions");   // id and name
-Team b = Team.of("Name");                    // the name is the id
-Team c = new Team("KC", "Kansas City Chiefs", "AFC West");  // with a group, such as a division
+Team msu = Team.of("Michigan State University");      // the name is the id
+Team um = new Team("UM", "Michigan");                 // id and name
+Team uiuc = new Team("UIUC", "Illinois", "Big Ten");  // with a group, such as a conference
 
-Game.of(a, 21, b, 14)                        // a scored game
-Game.win(a, b)                               // only the winner is known
-Game.tie(b, c)                               // a tie with no score
-Game.of(a, 21, b, 14).atHome(b)              // b at home; no atHome means a neutral or unknown site
-Game.of(a, 21, b, 14).on(LocalDate.of(2026, 9, 5))
+Game.of(msu, 21, um, 14)                              // a scored game
+Game.win(uiuc, um)                                    // only the winner is known
+Game.tie(msu, uiuc)                                   // a tie with no score
+Game.of(msu, 21, um, 14).atHome(um)                   // UM at home; no atHome means a neutral or unknown site
+Game.of(msu, 21, um, 14).on(LocalDate.of(2026, 9, 5))
 ```
 
 `League.builder()` adds the teams it sees in games; add teams with no games with `team(...)`. A league is immutable. `league.record(team)` gives wins, losses, ties and points; `league.through(date)` keeps the games up to a date; `league.withoutTeamsWithNoGames()` drops teams that never played.
@@ -153,10 +153,10 @@ A method never changes the league, so you can run several on the same league and
 ### Win chances
 
 ```java
-ranking.probability(a, b);                          // a beats b at a neutral site
-ranking.probability(Game.win(a, b).atHome(a));      // the game's first team wins, with its home team
-ranking.probabilityVsAverage(a);                    // a beats an average team
-ranking.winModel().kind();                          // NATIVE, MARGIN or FITTED
+ranking.probability(msu, um);                        // MSU beats UM at a neutral site
+ranking.probability(Game.win(msu, um).atHome(msu));  // the game's first team wins, with its home team
+ranking.probabilityVsAverage(msu);                   // MSU beats an average team
+ranking.winModel().kind();                           // NATIVE, MARGIN or FITTED
 ```
 
 Bradley-Terry, Rothman's FACT, Glicko, Elo and Glicko-2 use their own formula (`NATIVE`). Massey turns its predicted margin into a chance with a normal curve, using the spread of its own misses (`MARGIN`), as Massey's site describes. Colley, Keener, Markov and Offense-Defense have no formula of their own, so a logistic curve is fitted to the league's games (`FITTED`).
