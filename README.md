@@ -84,7 +84,7 @@ Ten-fold cross-validation: each method ranks the season without a tenth of the g
 | Elo | 0.636 | 0.648 | 0.728 | 0.620 |
 | Keener | 0.620 | 0.665 | 0.626 | 0.645 |
 
-The NFL figures pool three seasons, playoffs included, with dates and home teams from [nflverse](https://github.com/nflverse/nfldata). All methods ran with their defaults, so home field was estimated only by Massey, Bradley-Terry and Rothman's FACT. The data is in `src/test/resources`.
+The NFL figures combine three seasons, each ranked on its own with its playoffs included, using dates and home teams from [nflverse](https://github.com/nflverse/nfldata). All methods ran with their defaults, so home field was estimated only by Massey, Bradley-Terry and Rothman's FACT. The data is in `src/test/resources`.
 
 ## The API
 
