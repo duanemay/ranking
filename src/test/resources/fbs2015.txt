@@ -1,0 +1,128 @@
+Air Force
+Akron
+Alabama
+Appalachian St
+Arizona
+Arizona St
+Arkansas
+Arkansas St
+Army
+Auburn
+Ball St
+Baylor
+Boise St
+Boston College
+Bowling Green
+Brigham Young
+Buffalo
+California
+Central Florida
+Central Michigan
+Cincinnati
+Clemson
+Colorado
+Colorado St
+Connecticut
+Duke
+East Carolina
+Eastern Michigan
+Florida
+Florida Atlantic
+Florida Int'l
+Florida St
+Fresno St
+Georgia
+Georgia Southern
+Georgia St
+Georgia Tech
+Hawai`i
+Houston
+Idaho
+Illinois
+Indiana
+Iowa
+Iowa St
+Kansas
+Kansas St
+Kent St
+Kentucky
+LSU
+Louisiana Tech
+Louisiana-Lafayette
+Louisiana-Monroe
+Louisville
+Marshall
+Maryland
+Massachusetts
+Memphis
+Miami FL
+Miami OH
+Michigan
+Michigan St
+Middle Tennessee St
+Minnesota
+Mississippi
+Mississippi St
+Missouri
+Navy
+Nebraska
+Nevada
+New Mexico
+New Mexico St
+North Carolina
+North Carolina St
+North Texas
+Northern Illinois
+Northwestern
+Notre Dame
+Ohio State
+Ohio U.
+Oklahoma
+Oklahoma St
+Old Dominion
+Oregon
+Oregon St
+Penn State
+Pittsburgh
+Purdue
+Rice
+Rutgers
+SMU
+San Diego St
+San José St
+South Alabama
+South Carolina
+South Florida
+Southern Cal
+Southern Miss
+Stanford
+Syracuse
+TCU
+Temple
+Tennessee
+Texas
+Texas A&M
+Texas St-San Marcos
+Texas Tech
+Texas-San Antonio
+Toledo
+Troy
+Tulane
+Tulsa
+UCLA
+UNC-Charlotte
+UNLV
+UTEP
+Utah
+Utah St
+Vanderbilt
+Virginia
+Virginia Tech
+Wake Forest
+Washington
+Washington St
+West Virginia
+Western Kentucky
+Western Michigan
+Wisconsin
+Wyoming

@@ -96,6 +96,25 @@ The top ten of the 2024 NFL regular season, 272 games, ranked by three methods:
 
 Massey ranks by scoring margin, so Kansas City, which won 15 games mostly by small margins, drops to 10th, and Baltimore's large margins lift it to 2nd. Bradley-Terry and Colley look only at who won, against whom, so their orders are close to the standings, adjusted for schedule. Massey's ratings are in points: Detroit at 13.8 and Baltimore at 9.9 means Massey expects Detroit by about 4 on a neutral field.
 
+## A college season next to the AP poll
+
+The 2015 FBS season through Nov 28, 708 games between FBS teams, ranked by four methods next to the AP poll released the next day:
+
+| Rank | AP poll, Nov 29 | Bradley-Terry | Colley | Rothman's FACT | Elo |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Clemson | Clemson | Alabama | Alabama | Clemson |
+| 2 | Alabama | Iowa | Clemson | Oklahoma | Iowa |
+| 3 | Oklahoma | Alabama | Iowa | Clemson | Oklahoma |
+| 4 | Iowa | Oklahoma | Oklahoma | Ohio State | Ohio State |
+| 5 | Michigan State | Michigan State | Michigan State | Iowa | Michigan State |
+| 6 | Ohio State | Ohio State | Ohio State | Michigan State | Alabama |
+| 7 | Stanford | Notre Dame | Stanford | Notre Dame | Houston |
+| 8 | North Carolina | Stanford | Northwestern | Stanford | North Carolina |
+| 9 | Notre Dame | Northwestern | Notre Dame | Baylor | Stanford |
+| 10 | Florida State | TCU | TCU | TCU | Notre Dame |
+
+The methods see only scores and results, and the voters see much more, yet the same six teams lead every column. Michigan State is 5th in the AP poll and 5th or 6th by every method here. The games are in `src/test/resources/cfootball`, and `src/test/resources/fbs2015.txt` lists the 128 FBS teams. The poll is from [Wikipedia's 2015 FBS rankings](https://en.wikipedia.org/wiki/2015_NCAA_Division_I_FBS_football_rankings).
+
 ## How well they predict
 
 Ten-fold cross-validation: each method ranks the season without a tenth of the games, then predicts that tenth. Log loss is lower when the win chances are better; 0.693 is a coin flip.
