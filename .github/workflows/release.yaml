@@ -2,20 +2,24 @@ name: Release
 
 # Run by hand from the Actions tab: Release → Run workflow, then pick major, minor or patch.
 #
-# It finds the newest ranking-<version> tag, works out the next version (2.0.0 → 3.0.0, 2.1.0 or
+# It finds the newest <artifactId>-<version> tag (ranking-2.0.0 here), works out the next version
+# (2.0.0 → 3.0.0, 2.1.0 or
 # 2.0.1), and builds and tests main with that version. Then it publishes to GitHub Packages and
-# Maven Central, and last it pushes the tag ranking-<version> and makes the GitHub release, with
+# Maven Central, and last it pushes the tag <artifactId>-<version> and makes the GitHub release, with
 # the notes in docs/releases/<version>.md, or GitHub's generated notes when that file is missing.
 # A failed run leaves no tag, so running it again with the same choice picks the same version;
 # a publish step that already happened is skipped.
+#
+# Nothing in this file names the project: the group, artifact and tag prefix come from pom.xml, so
+# it can be copied to another Maven repository as is.
 #
 # pom.xml keeps a snapshot version for local builds; the release sets its own version and doesn't
 # commit anything to main.
 #
 # Maven Central needs four repository secrets:
-#   CENTRAL_USERNAME, CENTRAL_TOKEN  the two halves of a user token from central.sonatype.com
-#                                    (the duanemay username/password account, which holds com.mayhoo)
-#   GPG_PRIVATE_KEY                  the armored secret key CFFD0FF0FC1D0C492BEF0BF8B2DE79726E6C9E3A
+#   CENTRAL_USERNAME, CENTRAL_TOKEN  the two halves of a user token from central.sonatype.com, from the
+#                                    account that holds the group's namespace
+#   GPG_PRIVATE_KEY                  the armored secret key that pom.xml's gpg.keyname names
 #   GPG_PASSPHRASE                   its passphrase, left empty when the key has none
 
 on:
@@ -42,6 +46,9 @@ jobs:
     outputs:
       version: ${{ steps.next.outputs.version }}
       sha: ${{ steps.next.outputs.sha }}
+      group: ${{ steps.next.outputs.group }}
+      artifact: ${{ steps.next.outputs.artifact }}
+      tag: ${{ steps.next.outputs.tag }}
     steps:
       - name: Release only from main
         if: github.ref != 'refs/heads/main'
@@ -54,12 +61,21 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
       - name: Work out the next version
         id: next
         env:
           BUMP: ${{ inputs.bump }}
         run: |
-          latest=$(git tag -l 'ranking-*' --sort=-v:refname | sed -n 's/^ranking-\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | head -1)
+          group=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout -N)
+          artifact=$(mvn -B -q help:evaluate -Dexpression=project.artifactId -DforceStdout -N)
+          prefix="${artifact}-"
+          latest=$(git tag -l "${prefix}*" --sort=-v:refname | sed -n "s/^${prefix}\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p" | head -1)
           latest=${latest:-0.0.0}
           IFS=. read -r major minor patch <<< "$latest"
           case "$BUMP" in
@@ -67,19 +83,19 @@ jobs:
             minor) version="${major}.$((minor + 1)).0" ;;
             patch) version="${major}.${minor}.$((patch + 1))" ;;
           esac
-          if git rev-parse -q --verify "refs/tags/ranking-${version}" >/dev/null; then
-            echo "::error::Tag ranking-${version} already exists."
+          tag="${prefix}${version}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "::error::Tag ${tag} already exists."
             exit 1
           fi
-          echo "Newest tag ranking-${latest}; releasing ${version} (${BUMP}) from $(git rev-parse --short HEAD)"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
+          echo "Newest tag ${prefix}${latest}; releasing ${group}:${artifact}:${version} (${BUMP}) from $(git rev-parse --short HEAD)"
+          {
+            echo "version=${version}"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "group=${group}"
+            echo "artifact=${artifact}"
+            echo "tag=${tag}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build and test the release
         run: |
@@ -109,10 +125,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
+          GROUP: ${{ needs.version.outputs.group }}
+          ARTIFACT: ${{ needs.version.outputs.artifact }}
         run: |
-          url="https://maven.pkg.github.com/${GITHUB_REPOSITORY}/com/mayhoo/ranking/${VERSION}/ranking-${VERSION}.pom"
+          url="https://maven.pkg.github.com/${GITHUB_REPOSITORY}/${GROUP//.//}/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}.pom"
           if curl -sfI -u "x:${GITHUB_TOKEN}" "$url" >/dev/null; then
-            echo "::notice::ranking ${VERSION} is already in GitHub Packages."
+            echo "::notice::${ARTIFACT} ${VERSION} is already in GitHub Packages."
             exit 0
           fi
           mvn -B -q versions:set -DnewVersion=${VERSION} -DgenerateBackupPoms=false
@@ -146,6 +164,8 @@ jobs:
       - name: Publish to Maven Central
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          GROUP: ${{ needs.version.outputs.group }}
+          ARTIFACT: ${{ needs.version.outputs.artifact }}
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -155,20 +175,20 @@ jobs:
             exit 1
           fi
           # repo1 answers 429 when it is busy; each try is capped so a stalled answer can't hang the job.
-          url="https://repo1.maven.org/maven2/com/mayhoo/ranking/${VERSION}/ranking-${VERSION}.pom"
+          url="https://repo1.maven.org/maven2/${GROUP//.//}/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}.pom"
           echo "Checking ${url}"
           code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 30 \
                       --retry 3 --retry-delay 10 --retry-max-time 120 --retry-all-errors "$url" || true)
           echo "Maven Central answered HTTP ${code}"
           if [[ "$code" == 200 ]]; then
-            echo "::notice::ranking ${VERSION} is already on Maven Central."
+            echo "::notice::${ARTIFACT} ${VERSION} is already on Maven Central."
             exit 0
           elif [[ "$code" != 404 ]]; then
             echo "::error::Couldn't tell whether ${VERSION} is on Maven Central (HTTP ${code}). Re-run this job."
             exit 1
           fi
           mvn -B -q versions:set -DnewVersion=${VERSION} -DgenerateBackupPoms=false
-          echo "Publishing ranking ${VERSION} to Maven Central"
+          echo "Publishing ${GROUP}:${ARTIFACT}:${VERSION} to Maven Central"
           mvn -B deploy -DskipTests -Djacoco.skip
 
   github-release:
@@ -186,15 +206,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
           SHA: ${{ needs.version.outputs.sha }}
+          TAG: ${{ needs.version.outputs.tag }}
+          ARTIFACT: ${{ needs.version.outputs.artifact }}
         run: |
-          tag="ranking-${VERSION}"
+          tag="$TAG"
+          title="${ARTIFACT^} ${VERSION}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "::notice::Release ${tag} already exists."
             exit 0
           fi
           notes="docs/releases/${VERSION}.md"
           if [[ -f "$notes" ]]; then
-            gh release create "$tag" --target "$SHA" --title "Ranking ${VERSION}" --notes-file "$notes" --latest
+            gh release create "$tag" --target "$SHA" --title "$title" --notes-file "$notes" --latest
           else
-            gh release create "$tag" --target "$SHA" --title "Ranking ${VERSION}" --generate-notes --latest
+            gh release create "$tag" --target "$SHA" --title "$title" --generate-notes --latest
           fi
