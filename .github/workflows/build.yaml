@@ -3,9 +3,11 @@ name: Build
 # Every pull request and push to main builds and tests (the build fails under 80% line coverage).
 # A green push to main also publishes the library to GitHub Packages and to Maven Central, each unless
 # that version is already there: change the version in pom.xml to publish a new one.
+# Once Maven Central has the version, a GitHub release ranking-<version> is made, with the notes in
+# docs/releases/<version>.md, or GitHub's generated notes when that file is missing.
 #
-# Only the publish jobs, which run on a push or a manual run on main and never on a pull request,
-# can write packages or see the Central and signing secrets.
+# Only the publish and release jobs, which run on a push or a manual run on main and never on a
+# pull request, can write packages or releases or see the Central and signing secrets.
 # The build job that runs pull request code is read-only.
 #
 # Maven Central needs four repository secrets:
@@ -123,3 +125,38 @@ jobs:
             exit 1
           fi
           mvn -B deploy -DskipTests -Djacoco.skip
+
+  github-release:
+    needs: publish-central
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "::notice::${version} is a snapshot; no release."
+            exit 0
+          fi
+          tag="ranking-${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::Release ${tag} already exists."
+            exit 0
+          fi
+          notes="docs/releases/${version}.md"
+          if [[ -f "$notes" ]]; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Ranking ${version}" --notes-file "$notes" --latest
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Ranking ${version}" --generate-notes --latest
+          fi
