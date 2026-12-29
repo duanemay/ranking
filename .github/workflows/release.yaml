@@ -3,8 +3,7 @@ name: Release
 # Run by hand from the Actions tab: Release → Run workflow, then pick major, minor or patch.
 #
 # It finds the newest <artifactId>-<version> tag (ranking-2.0.0 here), works out the next version
-# (2.0.0 → 3.0.0, 2.1.0 or
-# 2.0.1), and builds and tests main with that version. Then it publishes to GitHub Packages and
+# (2.0.0 → 3.0.0, 2.1.0 or 2.0.1), and builds and tests main with that version. Then it publishes to GitHub Packages and
 # Maven Central, and last it pushes the tag <artifactId>-<version> and makes the GitHub release, with
 # the notes in docs/releases/<version>.md, or GitHub's generated notes when that file is missing.
 # A failed run leaves no tag, so running it again with the same choice picks the same version;
