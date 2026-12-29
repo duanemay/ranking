@@ -14,7 +14,7 @@ name: Build
 #   CENTRAL_USERNAME, CENTRAL_TOKEN  the two halves of a user token from central.sonatype.com
 #                                    (the duanemay username/password account, which holds com.mayhoo)
 #   GPG_PRIVATE_KEY                  the armored secret key CFFD0FF0FC1D0C492BEF0BF8B2DE79726E6C9E3A
-#   GPG_PASSPHRASE                   its passphrase
+#   GPG_PASSPHRASE                   its passphrase, left empty when the key has none
 
 on:
   workflow_dispatch:
@@ -126,8 +126,8 @@ jobs:
             echo "::error::Couldn't tell whether ${version} is on Maven Central (HTTP ${code}). Run the workflow again."
             exit 1
           fi
-          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" || -z "$MAVEN_GPG_PASSPHRASE" ]]; then
-            echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN, GPG_PRIVATE_KEY and GPG_PASSPHRASE repository secrets to publish to Maven Central."
+          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" ]]; then
+            echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN and GPG_PRIVATE_KEY repository secrets (and GPG_PASSPHRASE if the key has one) to publish to Maven Central."
             exit 1
           fi
           mvn -B deploy -DskipTests -Djacoco.skip
