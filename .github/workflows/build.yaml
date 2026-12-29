@@ -82,7 +82,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Central validates, then publishes; the plugin waits until it is published, which can take a while.
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -104,15 +104,21 @@ jobs:
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
+          echo "Reading the version from pom.xml"
           group=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout -N)
           artifact=$(mvn -B -q help:evaluate -Dexpression=project.artifactId -DforceStdout -N)
           version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
+          echo "Version ${group}:${artifact}:${version}"
           if [[ "$version" == *-SNAPSHOT ]]; then
             echo "::notice::${version} is a snapshot; Maven Central takes releases only."
             exit 0
           fi
+          # repo1 answers 429 when it is busy; each try is capped so a stalled answer can't hang the job.
           url="https://repo1.maven.org/maven2/${group//.//}/${artifact}/${version}/${artifact}-${version}.pom"
-          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-all-errors "$url" || true)
+          echo "Checking ${url}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 30 \
+                      --retry 3 --retry-delay 10 --retry-max-time 120 --retry-all-errors "$url" || true)
+          echo "Maven Central answered HTTP ${code}"
           if [[ "$code" == 200 ]]; then
             echo "::notice::${artifact} ${version} is already on Maven Central. Change the version in pom.xml to publish again."
             exit 0
@@ -120,7 +126,7 @@ jobs:
             echo "::error::Couldn't tell whether ${version} is on Maven Central (HTTP ${code}). Run the workflow again."
             exit 1
           fi
-          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" ]]; then
+          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" || -z "$MAVEN_GPG_PASSPHRASE" ]]; then
             echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN, GPG_PRIVATE_KEY and GPG_PASSPHRASE repository secrets to publish to Maven Central."
             exit 1
           fi
