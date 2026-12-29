@@ -3,16 +3,18 @@ name: Build
 # Every pull request and push to main builds and tests (the build fails under 80% line coverage).
 # A green push to main also publishes the library to GitHub Packages and to Maven Central, each unless
 # that version is already there: change the version in pom.xml to publish a new one.
+# Once Maven Central has the version, a GitHub release ranking-<version> is made, with the notes in
+# docs/releases/<version>.md, or GitHub's generated notes when that file is missing.
 #
-# Only the publish jobs, which run on a push or a manual run on main and never on a pull request,
-# can write packages or see the Central and signing secrets.
+# Only the publish and release jobs, which run on a push or a manual run on main and never on a
+# pull request, can write packages or releases or see the Central and signing secrets.
 # The build job that runs pull request code is read-only.
 #
 # Maven Central needs four repository secrets:
 #   CENTRAL_USERNAME, CENTRAL_TOKEN  the two halves of a user token from central.sonatype.com
 #                                    (the duanemay username/password account, which holds com.mayhoo)
 #   GPG_PRIVATE_KEY                  the armored secret key CFFD0FF0FC1D0C492BEF0BF8B2DE79726E6C9E3A
-#   GPG_PASSPHRASE                   its passphrase
+#   GPG_PASSPHRASE                   its passphrase, left empty when the key has none
 
 on:
   workflow_dispatch:
@@ -80,7 +82,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Central validates, then publishes; the plugin waits until it is published, which can take a while.
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -102,15 +104,21 @@ jobs:
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
+          echo "Reading the version from pom.xml"
           group=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout -N)
           artifact=$(mvn -B -q help:evaluate -Dexpression=project.artifactId -DforceStdout -N)
           version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
+          echo "Version ${group}:${artifact}:${version}"
           if [[ "$version" == *-SNAPSHOT ]]; then
             echo "::notice::${version} is a snapshot; Maven Central takes releases only."
             exit 0
           fi
+          # repo1 answers 429 when it is busy; each try is capped so a stalled answer can't hang the job.
           url="https://repo1.maven.org/maven2/${group//.//}/${artifact}/${version}/${artifact}-${version}.pom"
-          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-all-errors "$url" || true)
+          echo "Checking ${url}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 30 \
+                      --retry 3 --retry-delay 10 --retry-max-time 120 --retry-all-errors "$url" || true)
+          echo "Maven Central answered HTTP ${code}"
           if [[ "$code" == 200 ]]; then
             echo "::notice::${artifact} ${version} is already on Maven Central. Change the version in pom.xml to publish again."
             exit 0
@@ -119,7 +127,42 @@ jobs:
             exit 1
           fi
           if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" ]]; then
-            echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN, GPG_PRIVATE_KEY and GPG_PASSPHRASE repository secrets to publish to Maven Central."
+            echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN and GPG_PRIVATE_KEY repository secrets (and GPG_PASSPHRASE if the key has one) to publish to Maven Central."
             exit 1
           fi
           mvn -B deploy -DskipTests -Djacoco.skip
+
+  github-release:
+    needs: publish-central
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "::notice::${version} is a snapshot; no release."
+            exit 0
+          fi
+          tag="ranking-${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::Release ${tag} already exists."
+            exit 0
+          fi
+          notes="docs/releases/${version}.md"
+          if [[ -f "$notes" ]]; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Ranking ${version}" --notes-file "$notes" --latest
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Ranking ${version}" --generate-notes --latest
+          fi
