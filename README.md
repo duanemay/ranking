@@ -34,7 +34,7 @@ Bradley-Terry's ratings are on a log-odds scale, so only the gaps matter: the Li
 
 ## Getting it
 
-The library is published to GitHub Packages as `com.mayhoo:ranking:2.0.0`. It needs Java 21.
+The library is on Maven Central as `com.mayhoo:ranking:2.0.0`. It needs Java 21.
 
 ```xml
 <dependency>
@@ -44,7 +44,7 @@ The library is published to GitHub Packages as `com.mayhoo:ranking:2.0.0`. It ne
 </dependency>
 ```
 
-Add `https://maven.pkg.github.com/duanemay/ranking` as a repository, with a GitHub token that can read packages.
+No extra repository or token is needed.
 
 ## Comparing the methods
 
