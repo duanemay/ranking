@@ -102,10 +102,6 @@ jobs:
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" ]]; then
-            echo "::error::Add the CENTRAL_USERNAME and CENTRAL_TOKEN repository secrets to publish to Maven Central."
-            exit 1
-          fi
           group=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout -N)
           artifact=$(mvn -B -q help:evaluate -Dexpression=project.artifactId -DforceStdout -N)
           version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout -N)
@@ -120,6 +116,10 @@ jobs:
             exit 0
           elif [[ "$code" != 404 ]]; then
             echo "::error::Couldn't tell whether ${version} is on Maven Central (HTTP ${code}). Run the workflow again."
+            exit 1
+          fi
+          if [[ -z "$CENTRAL_USERNAME" || -z "$CENTRAL_TOKEN" ]]; then
+            echo "::error::Add the CENTRAL_USERNAME, CENTRAL_TOKEN, GPG_PRIVATE_KEY and GPG_PASSPHRASE repository secrets to publish to Maven Central."
             exit 1
           fi
           mvn -B deploy -DskipTests -Djacoco.skip
